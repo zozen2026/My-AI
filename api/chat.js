@@ -1,15 +1,24 @@
 const GROQ_API_KEY =
   typeof process.env.GROQ_API_KEY === "string" ? process.env.GROQ_API_KEY.trim() : "";
 
+const GEMINI_API_KEY =
+  typeof process.env.GEMINI_API_KEY === "string" ? process.env.GEMINI_API_KEY.trim() : "";
+
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
-const ALLOWED_MODELS = [
+const GEMINI_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite"
+];
+
+const GROQ_MODELS = [
   "openai/gpt-oss-20b",
   "openai/gpt-oss-120b",
   "qwen/qwen3.8-27b"
 ];
 
-const DEFAULT_AUTO_MODEL = "openai/gpt-oss-20b";
+const DEFAULT_AUTO_MODEL = GEMINI_API_KEY ? "gemini-4-hydrogen" : "openai/gpt-oss-20b";
 
 const SHORT_CLEAR_SYSTEM_PROMPT =
   "أنت مساعد ذكي باسم My AI مطور من قبل NC Studio. أجب بنفس لغة المستخدم بوضوح واختصار شديد. " +
@@ -56,22 +65,38 @@ function normalizeLongAnswerSeparators(text) {
   return formatted.replace(/\n{4,}/g, "\n\n\n").trim();
 }
 
-function resolveModelList(requestedModel) {
-  if (!requestedModel || typeof requestedModel !== "string" || requestedModel.trim() === "auto") {
-    return [DEFAULT_AUTO_MODEL, ...ALLOWED_MODELS.filter((m) => m !== DEFAULT_AUTO_MODEL)];
-  }
-
-  const clean = requestedModel.trim();
-  if (ALLOWED_MODELS.includes(clean)) {
-    return [clean, ...ALLOWED_MODELS.filter((m) => m !== clean)];
-  }
-
-  return [DEFAULT_AUTO_MODEL, ...ALLOWED_MODELS.filter((m) => m !== DEFAULT_AUTO_MODEL)];
+function isGeminiModel(modelName) {
+  return typeof modelName === "string" && modelName.trim().toLowerCase().startsWith("gemini");
 }
 
-function buildGroqMessages(messages, activeSystemPrompt) {
-  const rawList = Array.isArray(messages) ? messages : [];
-  const filtered = rawList
+function resolveModelList(requestedModel) {
+  const clean = typeof requestedModel === "string" ? requestedModel.trim() : "";
+
+  if (isGeminiModel(clean)) {
+    const orderedGemini = GEMINI_MODELS.includes(clean)
+      ? [clean, ...GEMINI_MODELS.filter((m) => m !== clean)]
+      : [clean, ...GEMINI_MODELS];
+    return GROQ_API_KEY ? [...orderedGemini, ...GROQ_MODELS] : orderedGemini;
+  }
+
+  if (GROQ_MODELS.includes(clean)) {
+    const orderedGroq = [clean, ...GROQ_MODELS.filter((m) => m !== clean)];
+    return GEMINI_API_KEY ? [...orderedGroq, ...GEMINI_MODELS] : orderedGroq;
+  }
+
+  const allAvailable = [
+    ...(GEMINI_API_KEY ? GEMINI_MODELS : []),
+    ...(GROQ_API_KEY ? GROQ_MODELS : [])
+  ];
+
+  if (allAvailable.includes(DEFAULT_AUTO_MODEL)) {
+    return [DEFAULT_AUTO_MODEL, ...allAvailable.filter((m) => m !== DEFAULT_AUTO_MODEL)];
+  }
+  return allAvailable;
+}
+
+function sanitizeConversation(messages) {
+  return (Array.isArray(messages) ? messages : [])
     .filter(
       (m) =>
         m &&
@@ -84,8 +109,93 @@ function buildGroqMessages(messages, activeSystemPrompt) {
       role: m.role,
       content: m.content.trim().slice(0, 2000)
     }));
+}
 
-  return [{ role: "system", content: activeSystemPrompt }, ...filtered];
+async function callGemini(modelName, conversation, activeSystemPrompt, signal) {
+  if (!GEMINI_API_KEY) {
+    return { ok: false, status: 500, error: "مفتاح GEMINI_API_KEY غير مضبوط في متغيرات البيئة." };
+  }
+
+  const contents = conversation.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: m.content }]
+  }));
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    modelName
+  )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: activeSystemPrompt }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.4,
+        maxOutputTokens: 2048
+      }
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+  const replyText =
+    data?.candidates?.[0]?.content?.parts
+      ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
+      .join("")
+      .trim() || "";
+
+  if (response.ok && replyText) {
+    return { ok: true, status: 200, text: replyText };
+  }
+
+  return {
+    ok: false,
+    status: response.status || 503,
+    error: data?.error?.message || ""
+  };
+}
+
+async function callGroq(modelName, conversation, activeSystemPrompt, signal) {
+  if (!GROQ_API_KEY) {
+    return { ok: false, status: 500, error: "مفتاح GROQ_API_KEY غير مضبوط في متغيرات البيئة." };
+  }
+
+  const groqMessages = [{ role: "system", content: activeSystemPrompt }, ...conversation];
+
+  const response = await fetch(GROQ_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${GROQ_API_KEY}`
+    },
+    signal,
+    body: JSON.stringify({
+      model: modelName,
+      messages: groqMessages,
+      temperature: 0.4,
+      max_tokens: 2048
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+  const replyText =
+    typeof data?.choices?.[0]?.message?.content === "string"
+      ? data.choices[0].message.content.trim()
+      : "";
+
+  if (response.ok && replyText) {
+    return { ok: true, status: 200, text: replyText };
+  }
+
+  return {
+    ok: false,
+    status: response.status || 503,
+    error: data?.error?.message || ""
+  };
 }
 
 function isArabicText(text) {
@@ -97,9 +207,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  if (!GROQ_API_KEY) {
+  if (!GEMINI_API_KEY && !GROQ_API_KEY) {
     return res.status(500).json({
-      error: "مفتاح GROQ_API_KEY غير مضبوط في إعدادات الخادم (Vercel)."
+      error: "لا يوجد مفتاح API مضبوط في إعدادات الخادم (GEMINI_API_KEY أو GROQ_API_KEY)."
     });
   }
 
@@ -107,68 +217,47 @@ export default async function handler(req, res) {
     const { messages, model, userName } = req.body || {};
     const activeSystemPrompt = buildSystemPrompt(userName);
     const candidateModels = resolveModelList(model);
-    const groqMessages = buildGroqMessages(messages, activeSystemPrompt);
+    const conversation = sanitizeConversation(messages);
 
     const lastUserText =
-      [...(Array.isArray(messages) ? messages : [])]
-        .reverse()
-        .find((m) => m?.role === "user")?.content || "";
+      [...conversation].reverse().find((m) => m.role === "user")?.content || "";
     const ar = isArabicText(lastUserText);
 
     let lastStatus = 503;
     let lastError = ar
-      ? "تعذر الحصول على رد من Groq الآن، جرّب الإرسال بعد لحظات."
-      : "Unable to get a response from Groq right now. Please try again.";
+      ? "تعذر الحصول على رد من الخادم الآن، جرّب الإرسال بعد لحظات."
+      : "Unable to get a response right now. Please try again.";
 
-    for (const groqModel of candidateModels) {
+    for (const candidate of candidateModels) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 9000);
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       try {
-        const response = await fetch(GROQ_ENDPOINT, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${GROQ_API_KEY}`
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: groqModel,
-            messages: groqMessages,
-            temperature: 0.4,
-            max_tokens: 2048
-          })
-        });
+        const result = isGeminiModel(candidate)
+          ? await callGemini(candidate, conversation, activeSystemPrompt, controller.signal)
+          : await callGroq(candidate, conversation, activeSystemPrompt, controller.signal);
 
-        const data = await response.json().catch(() => ({}));
-        const rawReplyText =
-          typeof data?.choices?.[0]?.message?.content === "string"
-            ? data.choices[0].message.content.trim()
-            : "";
-
-        if (response.ok && rawReplyText) {
+        if (result.ok && result.text) {
           return res.status(200).json({
             choices: [
               {
                 message: {
                   role: "assistant",
-                  content: normalizeLongAnswerSeparators(rawReplyText)
+                  content: normalizeLongAnswerSeparators(result.text)
                 }
               }
             ],
-            served_by_model: groqModel
+            served_by_model: candidate
           });
         }
 
-        lastStatus = response.status || 503;
-        if (data?.error?.message) {
-          lastError = data.error.message;
-        }
+        lastStatus = result.status || 503;
+        if (result.error) lastError = result.error;
       } catch {
         lastStatus = 504;
         lastError = ar
-          ? "انتهت مهلة الاتصال بخادم Groq، جرّب مرة أخرى."
-          : "Connection to Groq timed out. Please try again.";
+          ? "انتهت مهلة الاتصال بالخادم، جرّب مرة أخرى."
+          : "Connection timed out. Please try again.";
       } finally {
         clearTimeout(timeoutId);
       }
@@ -176,7 +265,7 @@ export default async function handler(req, res) {
 
     return res.status(lastStatus).json({ error: lastError });
   } catch (err) {
-    console.error("My AI Groq /api/chat error:", err);
+    console.error("My AI /api/chat error:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 }
