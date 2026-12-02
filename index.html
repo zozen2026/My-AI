@@ -187,7 +187,14 @@
   <script>
     const SB_URL="https://lzvtnfdgynwczrkwlwhf.supabase.co";
     const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6dnRuZmRneW53Y3pya3dsd2hmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkxNDIxMTEsImV4cCI6MjEwNDcxODExMX0.w2hNlJ4SszyMBkUVjr1qiWNTTPxHMHkM9YOFtVP-pVI";
-    const sb=window.supabase.createClient(SB_URL,SB_KEY);
+    const sb=window.supabase.createClient(SB_URL,SB_KEY,{
+      auth:{
+        persistSession:true,
+        autoRefreshToken:true,
+        detectSessionInUrl:true,
+        storageKey:"my_ai_supabase_session_v1"
+      }
+    });
 
     const SHARE_URL="https://myai-iota-amber.vercel.app/";
     const GUEST_STORAGE_KEY="my_ai_guest_chats_v1";
@@ -224,7 +231,7 @@
     let lang=localStorage.getItem("my_ai_lang")||"ar",voices=[],mode="login",history=[],busy=false,activeUserName="Guest",
       currentUser=null,currentAvatar="",isListening=false,recognition=null,realtimeSub=null,pendingReqId=null,
       presenceChannel=null,presenceSubscribed=false,presenceTimer=null,lastTrackedAt=0,
-      chats=[],activeChatId=null,pendingDeleteChatId=null;
+      chats=[],activeChatId=null,pendingDeleteChatId=null,lastSyncedUserId=null;
 
     const deviceId="dev-"+(crypto?.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2,12));
 
@@ -430,7 +437,6 @@
       confirmDeleteBtn.disabled=true;
       try{
         if(currentUser){
-          // حذف الدردشة (والرسائل تُحذف تلقائياً عبر ON DELETE CASCADE، ونحذف الرسائل صراحةً أيضاً كضمان إضافي)
           await sb.from("messages").delete().eq("chat_id",idToDelete).eq("user_id",currentUser.id);
           await sb.from("chats").delete().eq("id",idToDelete).eq("user_id",currentUser.id);
           chats=chats.filter(c=>c.id!==idToDelete);
@@ -690,8 +696,8 @@
     rejectBtn.onclick=async()=>{if(!pendingReqId)return;await sb.from("login_requests").update({status:"rejected"}).eq("id",pendingReqId);pendingReqId=null;approvalModal.classList.remove("open");};
 
     async function requestLoginApproval(userId){
-      const {data:req}=await sb.from("login_requests").insert({user_id:userId,device_info:navigator.userAgent.slice(0,70),status:"pending"}).select().single();
-      if(!req)return true;
+      const {data:req,error}=await sb.from("login_requests").insert({user_id:userId,device_info:navigator.userAgent.slice(0,70),status:"pending"}).select().single();
+      if(error||!req)return true;
       authStatus.textContent=I18N[lang].waitingApproval;
       return new Promise(resolve=>{
         let done=false;
@@ -700,22 +706,36 @@
           if(p.new?.status==="approved")finish(true);
           if(p.new?.status==="rejected")finish(false);
         }).subscribe();
-        const t=setTimeout(()=>finish(true),12000);
+        const t=setTimeout(()=>finish(true),25000);
       });
+    }
+
+    async function applySessionUser(user,customName="",forceReload=false){
+      const nextId=user?.id||null;
+      const shouldReload=forceReload||(nextId!==lastSyncedUserId);
+      lastSyncedUserId=nextId;
+      currentUser=user||null;
+      if(currentUser){
+        loggedOut.style.display="none";loggedIn.style.display="flex";
+        await syncAccount(currentUser,customName);
+        subscribeLoginAlerts(currentUser.id);
+      }else{
+        if(realtimeSub){sb.removeChannel(realtimeSub);realtimeSub=null;}
+        activeUserName="Guest";currentAvatar="";userLabel.textContent="Guest";renderAvatars();
+        loggedOut.style.display="flex";loggedIn.style.display="none";
+      }
+      if(shouldReload)await loadChatsForCurrentMode();
+      else storageHint.textContent=currentUser?I18N[lang].cloudHint:I18N[lang].guestHint;
     }
 
     async function refreshSession(){
       const {data}=await sb.auth.getSession();
-      currentUser=data?.session?.user||null;
-      if(currentUser){
-        loggedOut.style.display="none";loggedIn.style.display="flex";
-        await syncAccount(currentUser);subscribeLoginAlerts(currentUser.id);
-      }else{
-        activeUserName="Guest";currentAvatar="";userLabel.textContent="Guest";renderAvatars();
-        loggedOut.style.display="flex";loggedIn.style.display="none";
-      }
-      await loadChatsForCurrentMode();
+      await applySessionUser(data?.session?.user||null,"",true);
     }
+
+    sb.auth.onAuthStateChange(async(_event,session)=>{
+      await applySessionUser(session?.user||null,"",false);
+    });
 
     changeAvatarBtn.onclick=()=>avatarFile.click();
     avatarFile.onchange=e=>{
@@ -736,20 +756,21 @@
           const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:name||email.split("@")[0]}}});
           if(error){authStatus.textContent=error.message;return;}
           if(data?.user){
-            currentUser=data.user;await syncAccount(currentUser,name);subscribeLoginAlerts(currentUser.id);
-            loggedOut.style.display="none";loggedIn.style.display="flex";
-            await loadChatsForCurrentMode();
+            await applySessionUser(data.user,name,true);
             setTimeout(()=>authModal.classList.remove("open"),500);
           }
         }else{
           const {data,error}=await sb.auth.signInWithPassword({email,password});
           if(error){authStatus.textContent=error.message;return;}
-          if(data?.user){
-            const ok=await requestLoginApproval(data.user.id);
-            if(!ok){await sb.auth.signOut();authStatus.textContent=I18N[lang].rejectedMsg;return;}
-            currentUser=data.user;await syncAccount(currentUser);subscribeLoginAlerts(currentUser.id);
-            loggedOut.style.display="none";loggedIn.style.display="flex";
-            await loadChatsForCurrentMode();
+          if(data?.session?.user){
+            const ok=await requestLoginApproval(data.session.user.id);
+            if(!ok){
+              await sb.auth.signOut();
+              await applySessionUser(null,"",true);
+              authStatus.textContent=I18N[lang].rejectedMsg;
+              return;
+            }
+            await applySessionUser(data.session.user,"",true);
             setTimeout(()=>authModal.classList.remove("open"),500);
           }
         }
@@ -757,10 +778,8 @@
     };
 
     logoutBtn.onclick=async()=>{
-      await sb.auth.signOut();if(realtimeSub){sb.removeChannel(realtimeSub);realtimeSub=null;}
-      currentUser=null;activeUserName="Guest";currentAvatar="";userLabel.textContent="Guest";renderAvatars();
-      loggedOut.style.display="flex";loggedIn.style.display="none";
-      await loadChatsForCurrentMode();
+      await sb.auth.signOut();
+      await applySessionUser(null,"",true);
     };
 
     function addMsg(role,text,fromMic=false){
