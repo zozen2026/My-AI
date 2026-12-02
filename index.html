@@ -213,8 +213,8 @@
     const EDIT_ICO=`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 
     const I18N={
-      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats are stored locally on your device only.",cloudHint:"Account mode: chats are saved to Supabase under AI_accounts.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
-      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات في Supabase مرتبطة بجدول AI_accounts.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
+      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved to Supabase.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
+      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والردود في السحاب (Supabase).",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
     };
 
     const $=id=>document.getElementById(id);
@@ -253,6 +253,21 @@
 
     function writeGuestChats(list){
       try{localStorage.setItem(GUEST_STORAGE_KEY,JSON.stringify(list));}catch{}
+    }
+
+    function extractAssistantReply(payload){
+      if(!payload)return "";
+      if(typeof payload==="string")return payload.trim();
+      const candidate=
+        payload?.choices?.[0]?.message?.content??
+        payload?.choices?.[0]?.text??
+        payload?.message?.content??
+        payload?.content??
+        payload?.reply??
+        payload?.response??
+        payload?.text??
+        "";
+      return typeof candidate==="string"?candidate.trim():JSON.stringify(candidate);
     }
 
     function renderChatList(){
@@ -372,8 +387,10 @@
     }
 
     async function persistMessage(role,content,fromMic=false){
+      const cleanText=String(content??"").trim();
+      if(!cleanText)return;
       const apiRole=role==="bot"?"assistant":"user";
-      const cleanTitle=content.trim().slice(0,36)||I18N[lang].untitled;
+      const cleanTitle=cleanText.slice(0,36)||I18N[lang].untitled;
 
       if(currentUser){
         let chatId=activeChatId;
@@ -382,13 +399,17 @@
           if(!created)return;
           chatId=created.id;
         }
-        await sb.from("messages").insert({
+        const {error:msgErr}=await sb.from("messages").insert({
           chat_id:chatId,
           user_id:currentUser.id,
           role:apiRole,
-          content,
+          content:cleanText,
           from_mic:Boolean(fromMic)
         });
+        if(msgErr){
+          console.error("Failed to save message to Supabase:",msgErr);
+          return;
+        }
         const nowIso=new Date().toISOString();
         const currentObj=chats.find(x=>x.id===chatId);
         const shouldRename=!currentObj||currentObj.title===I18N[lang].untitled;
@@ -408,7 +429,7 @@
           list.unshift(target);
           activeChatId=target.id;
         }
-        target.messages.push({role:apiRole,content,from_mic:Boolean(fromMic),created_at:new Date().toISOString()});
+        target.messages.push({role:apiRole,content:cleanText,from_mic:Boolean(fromMic),created_at:new Date().toISOString()});
         if(target.title===I18N[lang].untitled&&apiRole==="user")target.title=cleanTitle;
         target.updated_at=new Date().toISOString();
         const reordered=[target,...list.filter(x=>x.id!==target.id)];
@@ -826,13 +847,13 @@
           body:JSON.stringify({messages:history,model:modelSelect.value,userName:activeUserName})
         });
         const d=await r.json().catch(()=>({}));
-        const rep=d?.choices?.[0]?.message?.content||d?.error||"No response.";
-        const finalText=typeof rep==="string"?rep:JSON.stringify(rep);
+        const extracted=extractAssistantReply(d);
+        const finalText=extracted||d?.error||"No response.";
         botBody.textContent=finalText;
-        if(r.ok&&typeof rep==="string"){
-          history.push({role:"assistant",content:rep});history=history.slice(-4);
-          await persistMessage("bot",rep,fromMic);
-          speakMicrosoft(rep,fromMic);
+        if(r.ok&&extracted){
+          history.push({role:"assistant",content:extracted});history=history.slice(-4);
+          await persistMessage("bot",extracted,fromMic);
+          speakMicrosoft(extracted,fromMic);
         }
       }catch(err){
         botBody.textContent=err?.name==="AbortError"?I18N[lang].timeoutMsg:"Connection error.";
