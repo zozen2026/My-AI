@@ -198,7 +198,6 @@
 
     const AI_ACCOUNTS_TABLE="AI_accounts";
     const CHATS_TABLE="chatss";
-    const MESSAGES_TABLE="messages";
     const SHARE_URL="https://myai-iota-amber.vercel.app/";
     const GUEST_STORAGE_KEY="my_ai_guest_chats_v1";
 
@@ -215,8 +214,8 @@
     const EDIT_ICO=`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 
     const I18N={
-      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved in chatss.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
-      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والردود في السحاب ضمن جدول chatss.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
+      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats and replies are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved together in chatss.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
+      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والرسائل وردود الذكاء الاصطناعي معاً في جدول chatss.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
     };
 
     const $=id=>document.getElementById(id);
@@ -245,11 +244,30 @@
       return crypto?.randomUUID?crypto.randomUUID():("id-"+Date.now()+"-"+Math.random().toString(36).slice(2,9));
     }
 
+    function normalizeMessagesArray(raw){
+      if(!Array.isArray(raw))return [];
+      return raw
+        .filter(m=>m&&typeof m==="object")
+        .map(m=>({
+          role:m.role==="assistant"?"assistant":"user",
+          content:String(m.content??""),
+          from_mic:Boolean(m.from_mic),
+          created_at:m.created_at||new Date().toISOString()
+        }))
+        .filter(m=>m.content.trim().length>0);
+    }
+
     function readGuestChats(){
       try{
         const raw=localStorage.getItem(GUEST_STORAGE_KEY);
         const parsed=raw?JSON.parse(raw):[];
-        return Array.isArray(parsed)?parsed:[];
+        if(!Array.isArray(parsed))return [];
+        return parsed.map(c=>({
+          id:c.id||genId(),
+          title:c.title||I18N[lang].untitled,
+          updated_at:c.updated_at||new Date().toISOString(),
+          messages:normalizeMessagesArray(c.messages)
+        }));
       }catch{return [];}
     }
 
@@ -299,11 +317,12 @@
     function renderMessagesView(msgs){
       chatEl.innerHTML="";
       history=[];
-      if(!msgs||!msgs.length){
+      const list=normalizeMessagesArray(msgs);
+      if(!list.length){
         addMsg("bot",I18N[lang].welcome,false);
         return;
       }
-      for(const m of msgs){
+      for(const m of list){
         const role=m.role==="assistant"?"bot":"user";
         addMsg(role,m.content,Boolean(m.from_mic));
         history.push({role:m.role==="assistant"?"assistant":"user",content:m.content});
@@ -311,30 +330,36 @@
       history=history.slice(-4);
     }
 
-    async function createNewChat(initialTitle=""){
+    async function createNewChat(initialTitle="",initialMessages=[]){
       const title=initialTitle||I18N[lang].untitled;
+      const msgs=normalizeMessagesArray(initialMessages);
       if(currentUser){
         const {data,error}=await sb.from(CHATS_TABLE)
-          .insert({user_id:currentUser.id,title})
+          .insert({user_id:currentUser.id,title,messages:msgs})
           .select()
           .single();
         if(error||!data)return null;
-        const newChat={id:data.id,title:data.title,updated_at:data.updated_at,messages:[]};
+        const newChat={
+          id:data.id,
+          title:data.title,
+          updated_at:data.updated_at,
+          messages:normalizeMessagesArray(data.messages)
+        };
         chats=[newChat,...chats];
         activeChatId=newChat.id;
         renderChatList();
-        renderMessagesView([]);
+        renderMessagesView(newChat.messages);
         return newChat;
       }else{
         const now=new Date().toISOString();
-        const newChat={id:genId(),title,updated_at:now,messages:[]};
+        const newChat={id:genId(),title,updated_at:now,messages:msgs};
         const list=readGuestChats();
         list.unshift(newChat);
         writeGuestChats(list);
         chats=list;
         activeChatId=newChat.id;
         renderChatList();
-        renderMessagesView([]);
+        renderMessagesView(newChat.messages);
         return newChat;
       }
     }
@@ -344,12 +369,19 @@
       activeChatId=chatId;
       renderChatList();
       if(currentUser){
-        const {data}=await sb.from(MESSAGES_TABLE)
+        const {data}=await sb.from(CHATS_TABLE)
           .select("*")
-          .eq("chat_id",chatId)
+          .eq("id",chatId)
           .eq("user_id",currentUser.id)
-          .order("created_at",{ascending:true});
-        renderMessagesView(data||[]);
+          .maybeSingle();
+        const msgs=normalizeMessagesArray(data?.messages);
+        const target=chats.find(x=>x.id===chatId);
+        if(target){
+          target.messages=msgs;
+          if(data?.title)target.title=data.title;
+          if(data?.updated_at)target.updated_at=data.updated_at;
+        }
+        renderMessagesView(msgs);
       }else{
         const list=readGuestChats();
         const found=list.find(x=>x.id===chatId);
@@ -365,9 +397,16 @@
           .select("*")
           .eq("user_id",currentUser.id)
           .order("updated_at",{ascending:false});
-        chats=(data||[]).map(c=>({id:c.id,title:c.title,updated_at:c.updated_at,messages:[]}));
+        chats=(data||[]).map(c=>({
+          id:c.id,
+          title:c.title,
+          updated_at:c.updated_at,
+          messages:normalizeMessagesArray(c.messages)
+        }));
         if(chats.length){
-          await selectChat(chats[0].id);
+          activeChatId=chats[0].id;
+          renderChatList();
+          renderMessagesView(chats[0].messages);
         }else{
           activeChatId=null;
           renderChatList();
@@ -393,35 +432,47 @@
       if(!cleanText)return;
       const apiRole=role==="bot"?"assistant":"user";
       const cleanTitle=cleanText.slice(0,36)||I18N[lang].untitled;
+      const newEntry={
+        role:apiRole,
+        content:cleanText,
+        from_mic:Boolean(fromMic),
+        created_at:new Date().toISOString()
+      };
 
       if(currentUser){
         let chatId=activeChatId;
-        if(!chatId){
-          const created=await createNewChat(cleanTitle);
-          if(!created)return;
-          chatId=created.id;
+        let currentObj=chats.find(x=>x.id===chatId);
+
+        if(!chatId||!currentObj){
+          const created=await createNewChat(cleanTitle,[newEntry]);
+          return created;
         }
-        const {error:msgErr}=await sb.from(MESSAGES_TABLE).insert({
-          chat_id:chatId,
-          user_id:currentUser.id,
-          role:apiRole,
-          content:cleanText,
-          from_mic:Boolean(fromMic)
-        });
-        if(msgErr){
-          console.error("Failed to save message to Supabase:",msgErr);
+
+        const updatedMessages=normalizeMessagesArray([...(currentObj.messages||[]),newEntry]);
+        const shouldRename=!currentObj.title||currentObj.title===I18N[lang].untitled;
+        const nextTitle=shouldRename&&apiRole==="user"?cleanTitle:(currentObj.title||I18N[lang].untitled);
+        const nowIso=new Date().toISOString();
+
+        const {data:savedRow,error:saveErr}=await sb.from(CHATS_TABLE)
+          .update({
+            title:nextTitle,
+            messages:updatedMessages,
+            updated_at:nowIso
+          })
+          .eq("id",chatId)
+          .eq("user_id",currentUser.id)
+          .select()
+          .single();
+
+        if(saveErr){
+          console.error("Failed to save chat & messages in chatss:",saveErr);
           return;
         }
-        const nowIso=new Date().toISOString();
-        const currentObj=chats.find(x=>x.id===chatId);
-        const shouldRename=!currentObj||currentObj.title===I18N[lang].untitled;
-        const nextTitle=shouldRename?cleanTitle:currentObj.title;
-        await sb.from(CHATS_TABLE).update({title:nextTitle,updated_at:nowIso}).eq("id",chatId).eq("user_id",currentUser.id);
-        if(currentObj){
-          currentObj.title=nextTitle;
-          currentObj.updated_at=nowIso;
-          chats=[currentObj,...chats.filter(x=>x.id!==chatId)];
-        }
+
+        currentObj.title=savedRow?.title||nextTitle;
+        currentObj.updated_at=savedRow?.updated_at||nowIso;
+        currentObj.messages=normalizeMessagesArray(savedRow?.messages||updatedMessages);
+        chats=[currentObj,...chats.filter(x=>x.id!==chatId)];
         renderChatList();
       }else{
         const list=readGuestChats();
@@ -431,8 +482,10 @@
           list.unshift(target);
           activeChatId=target.id;
         }
-        target.messages.push({role:apiRole,content:cleanText,from_mic:Boolean(fromMic),created_at:new Date().toISOString()});
-        if(target.title===I18N[lang].untitled&&apiRole==="user")target.title=cleanTitle;
+        target.messages=normalizeMessagesArray([...(target.messages||[]),newEntry]);
+        if((!target.title||target.title===I18N[lang].untitled)&&apiRole==="user"){
+          target.title=cleanTitle;
+        }
         target.updated_at=new Date().toISOString();
         const reordered=[target,...list.filter(x=>x.id!==target.id)];
         writeGuestChats(reordered);
@@ -461,7 +514,6 @@
       confirmDeleteBtn.disabled=true;
       try{
         if(currentUser){
-          await sb.from(MESSAGES_TABLE).delete().eq("chat_id",idToDelete).eq("user_id",currentUser.id);
           await sb.from(CHATS_TABLE).delete().eq("id",idToDelete).eq("user_id",currentUser.id);
           chats=chats.filter(c=>c.id!==idToDelete);
         }else{
