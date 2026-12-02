@@ -197,6 +197,8 @@
     });
 
     const AI_ACCOUNTS_TABLE="AI_accounts";
+    const CHATS_TABLE="chats_zeno_ai";
+    const MESSAGES_TABLE="messages";
     const SHARE_URL="https://myai-iota-amber.vercel.app/";
     const GUEST_STORAGE_KEY="my_ai_guest_chats_v1";
 
@@ -213,8 +215,8 @@
     const EDIT_ICO=`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 
     const I18N={
-      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved to Supabase.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
-      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والردود في السحاب (Supabase).",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
+      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved in chats_zeno_ai.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
+      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والردود في السحاب ضمن جدول chats_zeno_ai.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
     };
 
     const $=id=>document.getElementById(id);
@@ -312,7 +314,7 @@
     async function createNewChat(initialTitle=""){
       const title=initialTitle||I18N[lang].untitled;
       if(currentUser){
-        const {data,error}=await sb.from("chats")
+        const {data,error}=await sb.from(CHATS_TABLE)
           .insert({user_id:currentUser.id,title})
           .select()
           .single();
@@ -342,7 +344,7 @@
       activeChatId=chatId;
       renderChatList();
       if(currentUser){
-        const {data}=await sb.from("messages")
+        const {data}=await sb.from(MESSAGES_TABLE)
           .select("*")
           .eq("chat_id",chatId)
           .eq("user_id",currentUser.id)
@@ -359,7 +361,7 @@
     async function loadChatsForCurrentMode(){
       storageHint.textContent=currentUser?I18N[lang].cloudHint:I18N[lang].guestHint;
       if(currentUser){
-        const {data}=await sb.from("chats")
+        const {data}=await sb.from(CHATS_TABLE)
           .select("*")
           .eq("user_id",currentUser.id)
           .order("updated_at",{ascending:false});
@@ -399,7 +401,7 @@
           if(!created)return;
           chatId=created.id;
         }
-        const {error:msgErr}=await sb.from("messages").insert({
+        const {error:msgErr}=await sb.from(MESSAGES_TABLE).insert({
           chat_id:chatId,
           user_id:currentUser.id,
           role:apiRole,
@@ -414,7 +416,7 @@
         const currentObj=chats.find(x=>x.id===chatId);
         const shouldRename=!currentObj||currentObj.title===I18N[lang].untitled;
         const nextTitle=shouldRename?cleanTitle:currentObj.title;
-        await sb.from("chats").update({title:nextTitle,updated_at:nowIso}).eq("id",chatId).eq("user_id",currentUser.id);
+        await sb.from(CHATS_TABLE).update({title:nextTitle,updated_at:nowIso}).eq("id",chatId).eq("user_id",currentUser.id);
         if(currentObj){
           currentObj.title=nextTitle;
           currentObj.updated_at=nowIso;
@@ -459,8 +461,8 @@
       confirmDeleteBtn.disabled=true;
       try{
         if(currentUser){
-          await sb.from("messages").delete().eq("chat_id",idToDelete).eq("user_id",currentUser.id);
-          await sb.from("chats").delete().eq("id",idToDelete).eq("user_id",currentUser.id);
+          await sb.from(MESSAGES_TABLE).delete().eq("chat_id",idToDelete).eq("user_id",currentUser.id);
+          await sb.from(CHATS_TABLE).delete().eq("id",idToDelete).eq("user_id",currentUser.id);
           chats=chats.filter(c=>c.id!==idToDelete);
         }else{
           const list=readGuestChats().filter(c=>c.id!==idToDelete);
