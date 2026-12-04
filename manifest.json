@@ -1,13 +1,13 @@
 {
-  "name": "My AI Assistant",
-  "short_name": "My AI",
+  "name": "Zeno AI",
+  "short_name": "Zeno AI",
   "description": "مساعد ذكي متعدد اللغات مع دردشة ومحادثة صوتية ومزامنة فورية.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "theme_color": "#ea580c",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
