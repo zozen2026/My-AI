@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My AI</title>
+  <title>Zeno AI</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#ea580c" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root{--bg:#fff;--card:rgba(255,255,255,.92);--border:#e2e8f0;--text:#0f172a;--grad:linear-gradient(135deg,#2563eb,#7c3aed,#ec4899)}
+    :root{--bg:#fff;--card:rgba(255,255,255,.92);--border:#e2e8f0;--text:#0f172a;--grad:linear-gradient(135deg,#ea580c,#7c3aed,#2563eb)}
     *{box-sizing:border-box}
     body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column;transition:background .3s ease}
     header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--card);backdrop-filter:blur(10px);gap:8px;flex-wrap:wrap;z-index:10}
@@ -22,7 +25,7 @@
     .live-dot{width:8px;height:8px;border-radius:50%;background:#16a34a}
     .bg-dots{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--border);border-radius:999px;background:#fff}
     .dot{width:15px;height:15px;border-radius:50%;border:1.5px solid #cbd5e1;padding:0}
-    .dot.active{border-color:#2563eb;transform:scale(1.15)}
+    .dot.active{border-color:#ea580c;transform:scale(1.15)}
     .user-box{display:inline-flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:2px 6px}
     .avatar{width:32px;height:32px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;overflow:hidden}
     .avatar img{width:100%;height:100%;object-fit:cover}
@@ -38,7 +41,7 @@
     .chat-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
     .chat-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:rgba(248,250,252,.8);cursor:pointer;transition:.15s}
     .chat-item:hover{border-color:#cbd5e1;background:#f1f5f9}
-    .chat-item.active{background:#eff6ff;border-color:#93c5fd;font-weight:700}
+    .chat-item.active{background:#fff7ed;border-color:#fdba74;font-weight:700}
     .chat-item-title{flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .del-chat-btn{padding:3px 6px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;font-size:11px;line-height:1;flex-shrink:0}
     .del-chat-btn:hover{background:#fee2e2}
@@ -46,8 +49,8 @@
     .main-pane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
     #chat{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px;max-width:860px;width:100%;margin:0 auto}
     .msg{max-width:82%;padding:11px 14px;border-radius:15px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 3px 12px rgba(15,23,42,.04)}
-    .msg.user{align-self:flex-start;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff}
-    .msg.bot{align-self:flex-end;background:var(--card);border:1px solid #dbeafe}
+    .msg.user{align-self:flex-start;background:linear-gradient(135deg,#ea580c,#d97706);color:#fff}
+    .msg.bot{align-self:flex-end;background:var(--card);border:1px solid #fed7aa}
     .actions{display:flex;gap:5px;margin-top:6px}
     .icon-btn{padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.92);color:#0f172a;display:inline-flex;align-items:center}
     .msg.user .icon-btn{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.35)}
@@ -61,7 +64,7 @@
     .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.38);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
     .backdrop.open{display:flex}
     .modal{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 36px rgba(15,23,42,.18)}
-    .tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .active{background:#2563eb;color:#fff;border-color:#2563eb}
+    .tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .active{background:#ea580c;color:#fff;border-color:#ea580c}
     .sidebar-toggle{display:none;padding:5px 9px;font-size:12px;font-weight:700}
 
     @media (max-width:768px){
@@ -76,14 +79,14 @@
   <header>
     <div class="brand-wrap">
       <button type="button" id="sidebarToggleBtn" class="sidebar-toggle">☰ <span data-i18n="chats">الدردشات</span></button>
-      <div class="brand">My AI</div>
+      <div class="brand">Zeno AI</div>
     </div>
     <div class="controls">
       <div class="share-wrap">
-        <span class="share-note">(شارك الرابط ادناه لاصدقائك ولعائلتك!)</span>
-        <button type="button" id="shareLinkBtn" class="share-top-btn" title="نسخ الرابط https://myai-iota-amber.vercel.app/" aria-label="نسخ الرابط"></button>
+        <span class="share-note" data-i18n="shareNote">(شارك الرابط ادناه لاصدقائك ولعائلتك!)</span>
+        <button type="button" id="shareLinkBtn" class="share-top-btn" aria-label="نسخ الرابط"></button>
       </div>
-      <div class="live-badge" id="liveDevicesBadge" title="الأجهزة النشطة الآن">
+      <div class="live-badge" id="liveDevicesBadge">
         <span class="live-dot"></span>
         <span id="liveDevicesCount">1</span>
       </div>
@@ -99,7 +102,7 @@
       <button type="button" id="stopBtn" data-i18n="stopVoice">إيقاف الصوت</button>
       <div class="bg-dots">
         <button type="button" class="dot active" data-bg="#ffffff" style="background:#fff"></button>
-        <button type="button" class="dot" data-bg="linear-gradient(135deg,#fff,#eff6ff)" style="background:#dbeafe"></button>
+        <button type="button" class="dot" data-bg="linear-gradient(135deg,#fff,#fff7ed)" style="background:#ffedd5"></button>
         <button type="button" class="dot" data-bg="linear-gradient(135deg,#fff,#f5f3ff)" style="background:#ede9fe"></button>
         <button type="button" class="dot" data-bg="linear-gradient(135deg,#fff,#ecfdf5)" style="background:#d1fae5"></button>
       </div>
@@ -123,7 +126,6 @@
 
     <div class="main-pane">
       <main id="chat"></main>
-
       <footer>
         <form id="chatForm">
           <button type="button" id="micBtn" class="mic-btn" aria-label="Mic"></button>
@@ -188,23 +190,11 @@
     const SB_URL="https://lzvtnfdgynwczrkwlwhf.supabase.co";
     const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6dnRuZmRneW53Y3pya3dsd2hmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkxNDIxMTEsImV4cCI6MjEwNDcxODExMX0.w2hNlJ4SszyMBkUVjr1qiWNTTPxHMHkM9YOFtVP-pVI";
     const sb=window.supabase.createClient(SB_URL,SB_KEY,{
-      auth:{
-        persistSession:true,
-        autoRefreshToken:true,
-        detectSessionInUrl:true,
-        storageKey:"my_ai_supabase_session_v1"
-      }
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"zeno_ai_supabase_session_v1"}
     });
 
-    const AI_ACCOUNTS_TABLE="AI_accounts";
-    const CHATS_TABLE="chatss";
-    const SHARE_URL="https://myai-iota-amber.vercel.app/";
-    const GUEST_STORAGE_KEY="my_ai_guest_chats_v1";
-
-    // إذا كانت الصفحة مستضافة على GitHub Pages، ضع رابط مشروعك على Vercel هنا مثل:
-    // const API_BASE_URL = "https://your-project.vercel.app";
-    const API_BASE_URL = "";
-    const CHAT_ENDPOINT = `${API_BASE_URL}/api/chat`;
+    const AI_ACCOUNTS_TABLE="AI_accounts",CHATS_TABLE="chatss",SHARE_URL="https://myai-iota-amber.vercel.app/";
+    const GUEST_STORAGE_KEY="zeno_ai_guest_chats_v1",API_BASE_URL="",CHAT_ENDPOINT=`${API_BASE_URL}/api/chat`;
 
     const USER_SVG=`<svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.8 5-5.5 8-5.5s6.2 1.7 8 5.5"/></svg>`;
     const MIC_ICO=`<svg class="ico" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
@@ -214,8 +204,8 @@
     const EDIT_ICO=`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 
     const I18N={
-      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to My AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats and replies are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved together in chatss.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?"},
-      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في My AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والرسائل وردود الذكاء الاصطناعي معاً في جدول chatss.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع."}
+      en:{stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to Zeno AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats and replies are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved together in chatss.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?",shareNote:"(Share the link below with friends & family!)"},
+      ar:{stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في Zeno AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والرسائل وردود الذكاء الاصطناعي معاً في جدول chatss.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع.",shareNote:"(شارك الرابط ادناه لاصدقائك ولعائلتك!)"}
     };
 
     const $=id=>document.getElementById(id);
@@ -230,64 +220,35 @@
       sidebar=$("sidebar"),sidebarToggleBtn=$("sidebarToggleBtn"),newChatBtn=$("newChatBtn"),chatListEl=$("chatList"),storageHint=$("storageHint"),
       deleteModal=$("deleteModal"),deleteText=$("deleteText"),confirmDeleteBtn=$("confirmDeleteBtn"),cancelDeleteBtn=$("cancelDeleteBtn");
 
-    let lang=localStorage.getItem("my_ai_lang")||"ar",voices=[],mode="login",history=[],busy=false,activeUserName="Guest",
+    let lang=localStorage.getItem("zeno_ai_lang")||"ar",voices=[],mode="login",history=[],busy=false,activeUserName="Guest",
       currentUser=null,currentAvatar="",isListening=false,recognition=null,realtimeSub=null,pendingReqId=null,
       presenceChannel=null,presenceSubscribed=false,presenceTimer=null,lastTrackedAt=0,
       chats=[],activeChatId=null,pendingDeleteChatId=null,lastSyncedUserId=null;
 
     const deviceId="dev-"+(crypto?.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2,12));
-
     micBtn.innerHTML=MIC_ICO;
     shareLinkBtn.innerHTML=COPY_ICO;
 
-    function genId(){
-      return crypto?.randomUUID?crypto.randomUUID():("id-"+Date.now()+"-"+Math.random().toString(36).slice(2,9));
-    }
+    const genId=()=>crypto?.randomUUID?crypto.randomUUID():("id-"+Date.now()+"-"+Math.random().toString(36).slice(2,9));
 
-    function normalizeMessagesArray(raw){
-      if(!Array.isArray(raw))return [];
-      return raw
-        .filter(m=>m&&typeof m==="object")
-        .map(m=>({
-          role:m.role==="assistant"?"assistant":"user",
-          content:String(m.content??""),
-          from_mic:Boolean(m.from_mic),
-          created_at:m.created_at||new Date().toISOString()
-        }))
-        .filter(m=>m.content.trim().length>0);
-    }
+    const normalizeMessagesArray=raw=>Array.isArray(raw)?raw
+      .filter(m=>m&&typeof m==="object")
+      .map(m=>({role:m.role==="assistant"?"assistant":"user",content:String(m.content??""),from_mic:Boolean(m.from_mic),created_at:m.created_at||new Date().toISOString()}))
+      .filter(m=>m.content.trim().length>0):[];
 
     function readGuestChats(){
       try{
-        const raw=localStorage.getItem(GUEST_STORAGE_KEY);
-        const parsed=raw?JSON.parse(raw):[];
-        if(!Array.isArray(parsed))return [];
-        return parsed.map(c=>({
-          id:c.id||genId(),
-          title:c.title||I18N[lang].untitled,
-          updated_at:c.updated_at||new Date().toISOString(),
-          messages:normalizeMessagesArray(c.messages)
-        }));
+        const p=JSON.parse(localStorage.getItem(GUEST_STORAGE_KEY)||"[]");
+        return Array.isArray(p)?p.map(c=>({id:c.id||genId(),title:c.title||I18N[lang].untitled,updated_at:c.updated_at||new Date().toISOString(),messages:normalizeMessagesArray(c.messages)})):[];
       }catch{return [];}
     }
-
-    function writeGuestChats(list){
-      try{localStorage.setItem(GUEST_STORAGE_KEY,JSON.stringify(list));}catch{}
-    }
+    const writeGuestChats=list=>{try{localStorage.setItem(GUEST_STORAGE_KEY,JSON.stringify(list));}catch{}};
 
     function extractAssistantReply(payload){
       if(!payload)return "";
       if(typeof payload==="string")return payload.trim();
-      const candidate=
-        payload?.choices?.[0]?.message?.content??
-        payload?.choices?.[0]?.text??
-        payload?.message?.content??
-        payload?.content??
-        payload?.reply??
-        payload?.response??
-        payload?.text??
-        "";
-      return typeof candidate==="string"?candidate.trim():JSON.stringify(candidate);
+      const c=payload?.choices?.[0]?.message?.content??payload?.choices?.[0]?.text??payload?.message?.content??payload?.content??payload?.reply??payload?.response??payload?.text??"";
+      return typeof c==="string"?c.trim():JSON.stringify(c);
     }
 
     function renderChatList(){
@@ -299,93 +260,53 @@
         title.className="chat-item-title";
         title.textContent=c.title||I18N[lang].untitled;
         const delBtn=document.createElement("button");
-        delBtn.type="button";
-        delBtn.className="del-chat-btn";
-        delBtn.textContent="✕";
-        delBtn.title=I18N[lang].delTitle;
-        delBtn.onclick=e=>{
-          e.stopPropagation();
-          openDeleteModal(c.id,c.title||I18N[lang].untitled);
-        };
+        delBtn.type="button";delBtn.className="del-chat-btn";delBtn.textContent="✕";delBtn.title=I18N[lang].delTitle;
+        delBtn.onclick=e=>{e.stopPropagation();openDeleteModal(c.id,c.title||I18N[lang].untitled);};
         item.onclick=()=>selectChat(c.id);
-        item.appendChild(title);
-        item.appendChild(delBtn);
+        item.append(title,delBtn);
         chatListEl.appendChild(item);
       }
     }
 
     function renderMessagesView(msgs){
-      chatEl.innerHTML="";
-      history=[];
+      chatEl.innerHTML="";history=[];
       const list=normalizeMessagesArray(msgs);
-      if(!list.length){
-        addMsg("bot",I18N[lang].welcome,false);
-        return;
-      }
+      if(!list.length){addMsg("bot",I18N[lang].welcome,false);return;}
       for(const m of list){
-        const role=m.role==="assistant"?"bot":"user";
-        addMsg(role,m.content,Boolean(m.from_mic));
-        history.push({role:m.role==="assistant"?"assistant":"user",content:m.content});
+        addMsg(m.role==="assistant"?"bot":"user",m.content,Boolean(m.from_mic));
+        history.push({role:m.role,content:m.content});
       }
       history=history.slice(-4);
     }
 
     async function createNewChat(initialTitle="",initialMessages=[]){
-      const title=initialTitle||I18N[lang].untitled;
-      const msgs=normalizeMessagesArray(initialMessages);
+      const title=initialTitle||I18N[lang].untitled,msgs=normalizeMessagesArray(initialMessages);
       if(currentUser){
-        const {data,error}=await sb.from(CHATS_TABLE)
-          .insert({user_id:currentUser.id,title,messages:msgs})
-          .select()
-          .single();
+        const {data,error}=await sb.from(CHATS_TABLE).insert({user_id:currentUser.id,title,messages:msgs}).select().single();
         if(error||!data)return null;
-        const newChat={
-          id:data.id,
-          title:data.title,
-          updated_at:data.updated_at,
-          messages:normalizeMessagesArray(data.messages)
-        };
-        chats=[newChat,...chats];
-        activeChatId=newChat.id;
-        renderChatList();
-        renderMessagesView(newChat.messages);
-        return newChat;
-      }else{
-        const now=new Date().toISOString();
-        const newChat={id:genId(),title,updated_at:now,messages:msgs};
-        const list=readGuestChats();
-        list.unshift(newChat);
-        writeGuestChats(list);
-        chats=list;
-        activeChatId=newChat.id;
-        renderChatList();
-        renderMessagesView(newChat.messages);
+        const newChat={id:data.id,title:data.title,updated_at:data.updated_at,messages:normalizeMessagesArray(data.messages)};
+        chats=[newChat,...chats];activeChatId=newChat.id;
+        renderChatList();renderMessagesView(newChat.messages);
         return newChat;
       }
+      const newChat={id:genId(),title,updated_at:new Date().toISOString(),messages:msgs};
+      const list=readGuestChats();list.unshift(newChat);writeGuestChats(list);
+      chats=list;activeChatId=newChat.id;
+      renderChatList();renderMessagesView(newChat.messages);
+      return newChat;
     }
 
     async function selectChat(chatId){
       if(!chatId)return;
-      activeChatId=chatId;
-      renderChatList();
+      activeChatId=chatId;renderChatList();
       if(currentUser){
-        const {data}=await sb.from(CHATS_TABLE)
-          .select("*")
-          .eq("id",chatId)
-          .eq("user_id",currentUser.id)
-          .maybeSingle();
+        const {data}=await sb.from(CHATS_TABLE).select("*").eq("id",chatId).eq("user_id",currentUser.id).maybeSingle();
         const msgs=normalizeMessagesArray(data?.messages);
         const target=chats.find(x=>x.id===chatId);
-        if(target){
-          target.messages=msgs;
-          if(data?.title)target.title=data.title;
-          if(data?.updated_at)target.updated_at=data.updated_at;
-        }
+        if(target){target.messages=msgs;if(data?.title)target.title=data.title;if(data?.updated_at)target.updated_at=data.updated_at;}
         renderMessagesView(msgs);
       }else{
-        const list=readGuestChats();
-        const found=list.find(x=>x.id===chatId);
-        renderMessagesView(found?.messages||[]);
+        renderMessagesView(readGuestChats().find(x=>x.id===chatId)?.messages||[]);
       }
       sidebar.classList.remove("open");
     }
@@ -393,37 +314,15 @@
     async function loadChatsForCurrentMode(){
       storageHint.textContent=currentUser?I18N[lang].cloudHint:I18N[lang].guestHint;
       if(currentUser){
-        const {data}=await sb.from(CHATS_TABLE)
-          .select("*")
-          .eq("user_id",currentUser.id)
-          .order("updated_at",{ascending:false});
-        chats=(data||[]).map(c=>({
-          id:c.id,
-          title:c.title,
-          updated_at:c.updated_at,
-          messages:normalizeMessagesArray(c.messages)
-        }));
-        if(chats.length){
-          activeChatId=chats[0].id;
-          renderChatList();
-          renderMessagesView(chats[0].messages);
-        }else{
-          activeChatId=null;
-          renderChatList();
-          renderMessagesView([]);
-        }
+        const {data}=await sb.from(CHATS_TABLE).select("*").eq("user_id",currentUser.id).order("updated_at",{ascending:false});
+        chats=(data||[]).map(c=>({id:c.id,title:c.title,updated_at:c.updated_at,messages:normalizeMessagesArray(c.messages)}));
       }else{
-        const list=readGuestChats();
-        chats=list;
-        if(chats.length){
-          activeChatId=chats[0].id;
-          renderChatList();
-          renderMessagesView(chats[0].messages||[]);
-        }else{
-          activeChatId=null;
-          renderChatList();
-          renderMessagesView([]);
-        }
+        chats=readGuestChats();
+      }
+      if(chats.length){
+        activeChatId=chats[0].id;renderChatList();renderMessagesView(chats[0].messages);
+      }else{
+        activeChatId=null;renderChatList();renderMessagesView([]);
       }
     }
 
@@ -432,65 +331,32 @@
       if(!cleanText)return;
       const apiRole=role==="bot"?"assistant":"user";
       const cleanTitle=cleanText.slice(0,36)||I18N[lang].untitled;
-      const newEntry={
-        role:apiRole,
-        content:cleanText,
-        from_mic:Boolean(fromMic),
-        created_at:new Date().toISOString()
-      };
+      const newEntry={role:apiRole,content:cleanText,from_mic:Boolean(fromMic),created_at:new Date().toISOString()};
 
       if(currentUser){
-        let chatId=activeChatId;
-        let currentObj=chats.find(x=>x.id===chatId);
-
-        if(!chatId||!currentObj){
-          const created=await createNewChat(cleanTitle,[newEntry]);
-          return created;
-        }
-
+        let currentObj=chats.find(x=>x.id===activeChatId);
+        if(!activeChatId||!currentObj)return createNewChat(cleanTitle,[newEntry]);
         const updatedMessages=normalizeMessagesArray([...(currentObj.messages||[]),newEntry]);
-        const shouldRename=!currentObj.title||currentObj.title===I18N[lang].untitled;
-        const nextTitle=shouldRename&&apiRole==="user"?cleanTitle:(currentObj.title||I18N[lang].untitled);
+        const nextTitle=((!currentObj.title||currentObj.title===I18N[lang].untitled)&&apiRole==="user")?cleanTitle:(currentObj.title||I18N[lang].untitled);
         const nowIso=new Date().toISOString();
-
         const {data:savedRow,error:saveErr}=await sb.from(CHATS_TABLE)
-          .update({
-            title:nextTitle,
-            messages:updatedMessages,
-            updated_at:nowIso
-          })
-          .eq("id",chatId)
-          .eq("user_id",currentUser.id)
-          .select()
-          .single();
-
-        if(saveErr){
-          console.error("Failed to save chat & messages in chatss:",saveErr);
-          return;
-        }
-
+          .update({title:nextTitle,messages:updatedMessages,updated_at:nowIso})
+          .eq("id",activeChatId).eq("user_id",currentUser.id).select().single();
+        if(saveErr){console.error("Save error:",saveErr);return;}
         currentObj.title=savedRow?.title||nextTitle;
         currentObj.updated_at=savedRow?.updated_at||nowIso;
         currentObj.messages=normalizeMessagesArray(savedRow?.messages||updatedMessages);
-        chats=[currentObj,...chats.filter(x=>x.id!==chatId)];
+        chats=[currentObj,...chats.filter(x=>x.id!==activeChatId)];
         renderChatList();
       }else{
         const list=readGuestChats();
         let target=list.find(x=>x.id===activeChatId);
-        if(!target){
-          target={id:genId(),title:cleanTitle,updated_at:new Date().toISOString(),messages:[]};
-          list.unshift(target);
-          activeChatId=target.id;
-        }
+        if(!target){target={id:genId(),title:cleanTitle,updated_at:new Date().toISOString(),messages:[]};list.unshift(target);activeChatId=target.id;}
         target.messages=normalizeMessagesArray([...(target.messages||[]),newEntry]);
-        if((!target.title||target.title===I18N[lang].untitled)&&apiRole==="user"){
-          target.title=cleanTitle;
-        }
+        if((!target.title||target.title===I18N[lang].untitled)&&apiRole==="user")target.title=cleanTitle;
         target.updated_at=new Date().toISOString();
         const reordered=[target,...list.filter(x=>x.id!==target.id)];
-        writeGuestChats(reordered);
-        chats=reordered;
-        renderChatList();
+        writeGuestChats(reordered);chats=reordered;renderChatList();
       }
     }
 
@@ -499,12 +365,7 @@
       deleteText.textContent=`${I18N[lang].delBody}\n(${title})`;
       deleteModal.classList.add("open");
     }
-
-    function closeDeleteModal(){
-      pendingDeleteChatId=null;
-      deleteModal.classList.remove("open");
-    }
-
+    function closeDeleteModal(){pendingDeleteChatId=null;deleteModal.classList.remove("open");}
     cancelDeleteBtn.onclick=closeDeleteModal;
     deleteModal.onclick=e=>{if(e.target===deleteModal)closeDeleteModal();};
 
@@ -518,73 +379,35 @@
           chats=chats.filter(c=>c.id!==idToDelete);
         }else{
           const list=readGuestChats().filter(c=>c.id!==idToDelete);
-          writeGuestChats(list);
-          chats=list;
+          writeGuestChats(list);chats=list;
         }
-
         if(activeChatId===idToDelete){
-          if(chats.length){
-            await selectChat(chats[0].id);
-          }else{
-            activeChatId=null;
-            renderChatList();
-            renderMessagesView([]);
-          }
-        }else{
-          renderChatList();
-        }
+          if(chats.length)await selectChat(chats[0].id);
+          else{activeChatId=null;renderChatList();renderMessagesView([]);}
+        }else renderChatList();
         closeDeleteModal();
-      }finally{
-        confirmDeleteBtn.disabled=false;
-      }
+      }finally{confirmDeleteBtn.disabled=false;}
     };
 
-    newChatBtn.onclick=async()=>{
-      if(busy)return;
-      await createNewChat();
-      sidebar.classList.remove("open");
-    };
+    newChatBtn.onclick=async()=>{if(!busy){await createNewChat();sidebar.classList.remove("open");}};
     sidebarToggleBtn.onclick=()=>sidebar.classList.toggle("open");
 
     async function copyFixedUrl(){
+      try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(SHARE_URL);return true;}}catch{}
       try{
-        if(navigator.clipboard?.writeText){
-          await navigator.clipboard.writeText(SHARE_URL);
-          return true;
-        }
-      }catch{}
-      try{
-        const ta=document.createElement("textarea");
-        ta.value=SHARE_URL;ta.style.position="fixed";ta.style.opacity="0";
-        document.body.appendChild(ta);ta.select();
-        const ok=document.execCommand("copy");
-        document.body.removeChild(ta);
-        return ok;
+        const ta=document.createElement("textarea");ta.value=SHARE_URL;ta.style.position="fixed";ta.style.opacity="0";
+        document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);return ok;
       }catch{return false;}
     }
 
     shareLinkBtn.onclick=async()=>{
-      const copied=await copyFixedUrl();
-      if(copied){
-        shareLinkBtn.innerHTML=CHK_ICO;
-        setTimeout(()=>{shareLinkBtn.innerHTML=COPY_ICO;},1100);
-      }
+      if(await copyFixedUrl()){shareLinkBtn.innerHTML=CHK_ICO;setTimeout(()=>shareLinkBtn.innerHTML=COPY_ICO,1100);}
     };
-
-    function countPresenceEntries(state){
-      if(!state||typeof state!=="object")return 0;
-      let total=0;
-      for(const k of Object.keys(state)){
-        const arr=Array.isArray(state[k])?state[k]:[];
-        total+=arr.length;
-      }
-      return total;
-    }
 
     function updateLiveDevicesCount(){
       if(!presenceChannel)return;
       const state=presenceChannel.presenceState()||{};
-      const total=countPresenceEntries(state);
+      const total=Object.values(state).reduce((acc,arr)=>acc+(Array.isArray(arr)?arr.length:0),0);
       liveDevicesCount.textContent=String(total);
       liveDevicesBadge.title=lang==="ar"?`الأجهزة النشطة الآن: ${total}`:`Active devices now: ${total}`;
     }
@@ -594,13 +417,7 @@
       const now=Date.now();
       if(!force&&now-lastTrackedAt<3000)return;
       lastTrackedAt=now;
-      try{
-        await presenceChannel.track({
-          device_id:deviceId,
-          user:activeUserName||"Guest",
-          at:now
-        });
-      }catch{}
+      try{await presenceChannel.track({device_id:deviceId,user:activeUserName||"Guest",at:now});}catch{}
     }
 
     async function untrackCurrentDevice(){
@@ -609,35 +426,28 @@
       try{await presenceChannel.untrack();}catch{}
     }
 
-    function stopPeriodicPresenceSync(){
-      if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
-    }
-
+    function stopPeriodicPresenceSync(){if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}}
     function startPeriodicPresenceSync(){
       stopPeriodicPresenceSync();
       presenceTimer=setInterval(async()=>{
         if(!presenceChannel||!presenceSubscribed)return;
         if(!document.hidden)await trackCurrentDevice(false);
         updateLiveDevicesCount();
-      },250);
+      },1000);
     }
 
     function startLiveDeviceTracker(){
       stopPeriodicPresenceSync();
       if(presenceChannel){sb.removeChannel(presenceChannel);presenceChannel=null;}
-      presenceSubscribed=false;
-      lastTrackedAt=0;
-      presenceChannel=sb.channel("my-ai-live-devices");
+      presenceSubscribed=false;lastTrackedAt=0;
+      presenceChannel=sb.channel("zeno-ai-live-devices");
       presenceChannel
         .on("presence",{event:"sync"},updateLiveDevicesCount)
         .on("presence",{event:"join"},updateLiveDevicesCount)
         .on("presence",{event:"leave"},updateLiveDevicesCount)
         .subscribe(async status=>{
           if(status==="SUBSCRIBED"){
-            presenceSubscribed=true;
-            await trackCurrentDevice(true);
-            updateLiveDevicesCount();
-            startPeriodicPresenceSync();
+            presenceSubscribed=true;await trackCurrentDevice(true);updateLiveDevicesCount();startPeriodicPresenceSync();
           }
         });
     }
@@ -645,38 +455,32 @@
     window.addEventListener("pagehide",()=>{stopPeriodicPresenceSync();untrackCurrentDevice();});
     window.addEventListener("beforeunload",()=>{stopPeriodicPresenceSync();untrackCurrentDevice();});
     document.addEventListener("visibilitychange",async()=>{
-      if(document.hidden){
-        await untrackCurrentDevice();
-        updateLiveDevicesCount();
-      }else{
-        await trackCurrentDevice(true);
-        updateLiveDevicesCount();
-      }
+      if(document.hidden){await untrackCurrentDevice();updateLiveDevicesCount();}
+      else{await trackCurrentDevice(true);updateLiveDevicesCount();}
     });
 
     function applyLang(){
       const t=I18N[lang];
       document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
       langBtn.textContent=lang==="en"?"🌐 EN":"🌐 AR";
-      shareLinkBtn.title=lang==="ar"?"نسخ الرابط https://myai-iota-amber.vercel.app/":"Copy link https://myai-iota-amber.vercel.app/";
+      shareLinkBtn.title=lang==="ar"?`نسخ الرابط ${SHARE_URL}`:`Copy link ${SHARE_URL}`;
       shareLinkBtn.setAttribute("aria-label",shareLinkBtn.title);
       document.querySelectorAll("[data-i18n]").forEach(el=>{if(t[el.dataset.i18n])el.textContent=t[el.dataset.i18n];});
       promptInput.placeholder=t.phInput;authName.placeholder=t.phName;authEmail.placeholder=t.phEmail;authPass.placeholder=t.phPass;
       storageHint.textContent=currentUser?t.cloudHint:t.guestHint;
-      renderChatList();
-      updateLiveDevicesCount();
+      renderChatList();updateLiveDevicesCount();
     }
 
-    langBtn.onclick=()=>{lang=lang==="en"?"ar":"en";localStorage.setItem("my_ai_lang",lang);applyLang();};
+    langBtn.onclick=()=>{lang=lang==="en"?"ar":"en";localStorage.setItem("zeno_ai_lang",lang);applyLang();};
 
     document.querySelectorAll(".dot").forEach(btn=>{
       btn.onclick=()=>{
         document.querySelectorAll(".dot").forEach(d=>d.classList.remove("active"));
         btn.classList.add("active");document.body.style.background=btn.dataset.bg;
-        localStorage.setItem("my_ai_bg",btn.dataset.bg);
+        localStorage.setItem("zeno_ai_bg",btn.dataset.bg);
       };
     });
-    const savedBg=localStorage.getItem("my_ai_bg");
+    const savedBg=localStorage.getItem("zeno_ai_bg");
     if(savedBg){document.body.style.background=savedBg;document.querySelectorAll(".dot").forEach(d=>d.classList.toggle("active",d.dataset.bg===savedBg));}
 
     function renderAvatars(){
@@ -702,12 +506,7 @@
 
     function speakMicrosoft(text,fromMic){
       if(!fromMic||!("speechSynthesis"in window)||!text)return;
-      const clean=String(text)
-        .replace(/_{2,}/g," ")
-        .replace(/-{2,}/g," ")
-        .replace(/[^\u0600-\u06FFa-zA-Z0-9\s$.,?!،:؛\n]/g," ")
-        .replace(/\s+/g," ")
-        .trim();
+      const clean=String(text).replace(/_{2,}/g," ").replace(/-{2,}/g," ").replace(/[^\u0600-\u06FFa-zA-Z0-9\s$.,?!،:؛\n]/g," ").replace(/\s+/g," ").trim();
       if(!clean)return;
       window.speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(clean);
@@ -722,7 +521,7 @@
       if(!SR)return null;
       const rec=new SR();rec.interimResults=false;
       rec.onstart=()=>{isListening=true;micBtn.classList.add("active");micBtn.innerHTML=MIC_REC;};
-      rec.onresult=(ev)=>{const s=(ev.results?.[0]?.[0]?.transcript||"").trim();if(s){promptInput.value="";send(s,false,true);}};
+      rec.onresult=ev=>{const s=(ev.results?.[0]?.[0]?.transcript||"").trim();if(s){promptInput.value="";send(s,false,true);}};
       rec.onerror=rec.onend=()=>{isListening=false;micBtn.classList.remove("active");micBtn.innerHTML=MIC_ICO;};
       return rec;
     }
@@ -741,13 +540,7 @@
       if(!user?.id||!user?.email)return;
       const fallback=customName||user.user_metadata?.display_name||user.email.split("@")[0];
       const {data:ex}=await sb.from(AI_ACCOUNTS_TABLE).select("*").eq("id",user.id).maybeSingle();
-      const row={
-        id:user.id,
-        email:user.email,
-        display_name:customName||ex?.display_name||fallback,
-        avatar_url:avatarData!==null?avatarData:(ex?.avatar_url||""),
-        last_seen_at:new Date().toISOString()
-      };
+      const row={id:user.id,email:user.email,display_name:customName||ex?.display_name||fallback,avatar_url:avatarData!==null?avatarData:(ex?.avatar_url||""),last_seen_at:new Date().toISOString()};
       const {data:saved,error}=await sb.from(AI_ACCOUNTS_TABLE).upsert(row,{onConflict:"id"}).select().single();
       if(error){authStatus.textContent=error.message;return;}
       activeUserName=saved?.display_name||row.display_name;
@@ -764,11 +557,9 @@
         .on("postgres_changes",{event:"INSERT",schema:"public",table:"login_requests",filter:`user_id=eq.${userId}`},p=>{
           const req=p.new;
           if(req?.status==="pending"){
-            pendingReqId=req.id;
-            approvalText.textContent=`Device: ${req.device_info}`;
-            approvalModal.classList.add("open");
+            pendingReqId=req.id;approvalText.textContent=`Device: ${req.device_info}`;approvalModal.classList.add("open");
             if("Notification"in window&&Notification.permission==="granted"){
-              const n=new Notification("My AI Security Alert",{body:`New sign-in from ${req.device_info}`});
+              const n=new Notification("Zeno AI Security Alert",{body:`New sign-in from ${req.device_info}`});
               n.onclick=()=>{window.focus();approvalModal.classList.add("open");};
             }
           }
@@ -796,12 +587,10 @@
     async function applySessionUser(user,customName="",forceReload=false){
       const nextId=user?.id||null;
       const shouldReload=forceReload||(nextId!==lastSyncedUserId);
-      lastSyncedUserId=nextId;
-      currentUser=user||null;
+      lastSyncedUserId=nextId;currentUser=user||null;
       if(currentUser){
         loggedOut.style.display="none";loggedIn.style.display="flex";
-        await syncAccount(currentUser,customName);
-        subscribeLoginAlerts(currentUser.id);
+        await syncAccount(currentUser,customName);subscribeLoginAlerts(currentUser.id);
       }else{
         if(realtimeSub){sb.removeChannel(realtimeSub);realtimeSub=null;}
         activeUserName="Guest";currentAvatar="";userLabel.textContent="Guest";renderAvatars();
@@ -816,9 +605,7 @@
       await applySessionUser(data?.session?.user||null,"",true);
     }
 
-    sb.auth.onAuthStateChange(async(_event,session)=>{
-      await applySessionUser(session?.user||null,"",false);
-    });
+    sb.auth.onAuthStateChange(async(_event,session)=>{await applySessionUser(session?.user||null,"",false);});
 
     changeAvatarBtn.onclick=()=>avatarFile.click();
     avatarFile.onchange=e=>{
@@ -838,32 +625,20 @@
         if(mode==="signup"){
           const {data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:name||email.split("@")[0]}}});
           if(error){authStatus.textContent=error.message;return;}
-          if(data?.user){
-            await applySessionUser(data.user,name,true);
-            setTimeout(()=>authModal.classList.remove("open"),500);
-          }
+          if(data?.user){await applySessionUser(data.user,name,true);setTimeout(()=>authModal.classList.remove("open"),500);}
         }else{
           const {data,error}=await sb.auth.signInWithPassword({email,password});
           if(error){authStatus.textContent=error.message;return;}
           if(data?.session?.user){
             const ok=await requestLoginApproval(data.session.user.id);
-            if(!ok){
-              await sb.auth.signOut();
-              await applySessionUser(null,"",true);
-              authStatus.textContent=I18N[lang].rejectedMsg;
-              return;
-            }
-            await applySessionUser(data.session.user,"",true);
-            setTimeout(()=>authModal.classList.remove("open"),500);
+            if(!ok){await sb.auth.signOut();await applySessionUser(null,"",true);authStatus.textContent=I18N[lang].rejectedMsg;return;}
+            await applySessionUser(data.session.user,"",true);setTimeout(()=>authModal.classList.remove("open"),500);
           }
         }
       }finally{authSubmit.disabled=false;}
     };
 
-    logoutBtn.onclick=async()=>{
-      await sb.auth.signOut();
-      await applySessionUser(null,"",true);
-    };
+    logoutBtn.onclick=async()=>{await sb.auth.signOut();await applySessionUser(null,"",true);};
 
     function addMsg(role,text,fromMic=false){
       const box=document.createElement("div");box.className=`msg ${role}`;box.dataset.fromMic=fromMic?"1":"0";
@@ -883,10 +658,7 @@
     async function send(text,isEdit=false,fromMic=false){
       if(busy||!text.trim())return;busy=true;sendBtn.disabled=true;
       if("speechSynthesis"in window)window.speechSynthesis.cancel();
-      if(!isEdit){
-        addMsg("user",text,fromMic);
-        await persistMessage("user",text,fromMic);
-      }
+      if(!isEdit){addMsg("user",text,fromMic);await persistMessage("user",text,fromMic);}
       if(isEdit&&history.length&&history[history.length-1].role==="user")history[history.length-1].content=text;
       else history.push({role:"user",content:text});
       history=history.slice(-4);
@@ -895,15 +667,12 @@
       const timeoutId=setTimeout(()=>controller.abort(),25000);
       try{
         const r=await fetch(CHAT_ENDPOINT,{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          signal:controller.signal,
+          method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
           body:JSON.stringify({messages:history,model:modelSelect.value,userName:activeUserName})
         });
         const d=await r.json().catch(()=>({}));
         const extracted=extractAssistantReply(d);
-        const finalText=extracted||d?.error||"No response.";
-        botBody.textContent=finalText;
+        botBody.textContent=extracted||d?.error||"No response.";
         if(r.ok&&extracted){
           history.push({role:"assistant",content:extracted});history=history.slice(-4);
           await persistMessage("bot",extracted,fromMic);
@@ -912,8 +681,7 @@
       }catch(err){
         botBody.textContent=err?.name==="AbortError"?I18N[lang].timeoutMsg:"Connection error.";
       }finally{
-        clearTimeout(timeoutId);
-        busy=false;sendBtn.disabled=false;chatEl.scrollTop=chatEl.scrollHeight;
+        clearTimeout(timeoutId);busy=false;sendBtn.disabled=false;chatEl.scrollTop=chatEl.scrollHeight;
       }
     }
 
@@ -927,6 +695,7 @@
     promptInput.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();chatForm.requestSubmit();}};
 
     if("speechSynthesis"in window){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices;}
+    if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}
     applyLang();renderAvatars();refreshSession();startLiveDeviceTracker();
   </script>
 </body>
