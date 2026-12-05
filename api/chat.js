@@ -71,6 +71,19 @@ function isGeminiModel(modelName) {
   return typeof modelName === "string" && modelName.trim().toLowerCase().startsWith("gemini");
 }
 
+function getModelTimeoutMs(modelName) {
+  const lower = String(modelName || "").toLowerCase();
+  if (
+    lower.includes("carbon") ||
+    lower.includes("argon") ||
+    lower.includes("120b") ||
+    lower.includes("27b")
+  ) {
+    return 25000;
+  }
+  return 12000;
+}
+
 function resolveModelList(requestedModel) {
   const clean = typeof requestedModel === "string" ? requestedModel.trim() : "";
 
@@ -232,7 +245,7 @@ export default async function handler(req, res) {
 
     for (const candidate of candidateModels) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const timeoutId = setTimeout(() => controller.abort(), getModelTimeoutMs(candidate));
 
       try {
         const result = isGeminiModel(candidate)
