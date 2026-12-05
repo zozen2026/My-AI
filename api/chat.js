@@ -79,9 +79,9 @@ function getModelTimeoutMs(modelName) {
     lower.includes("120b") ||
     lower.includes("27b")
   ) {
-    return 25000;
+    return 45000;
   }
-  return 12000;
+  return 15000;
 }
 
 function resolveModelList(requestedModel) {
