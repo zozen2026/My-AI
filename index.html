@@ -30,7 +30,6 @@
     .avatar{width:32px;height:32px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;overflow:hidden}
     .avatar img{width:100%;height:100%;object-fit:cover}
     .uname{font-size:11px;font-weight:700;color:#334155;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
     .workspace{flex:1;display:flex;min-height:0;overflow:hidden;position:relative}
     .sidebar{width:270px;min-width:270px;border-left:1px solid var(--border);background:var(--card);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:10px;gap:8px;overflow:hidden}
     html[dir="ltr"] .sidebar{border-left:none;border-right:1px solid var(--border)}
@@ -45,7 +44,6 @@
     .chat-item-title{flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .del-chat-btn{padding:3px 6px;border-radius:7px;border:1px solid #fecaca;background:#fff;color:#dc2626;font-size:11px;line-height:1;flex-shrink:0}
     .del-chat-btn:hover{background:#fee2e2}
-
     .main-pane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
     #chat{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px;max-width:860px;width:100%;margin:0 auto}
     .msg{max-width:82%;padding:11px 14px;border-radius:15px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 3px 12px rgba(15,23,42,.04)}
@@ -66,7 +64,6 @@
     .modal{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 36px rgba(15,23,42,.18)}
     .tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .active{background:#ea580c;color:#fff;border-color:#ea580c}
     .sidebar-toggle{display:none;padding:5px 9px;font-size:12px;font-weight:700}
-
     @media (max-width:768px){
       .sidebar-toggle{display:inline-flex;align-items:center;gap:4px}
       .sidebar{position:fixed;top:0;bottom:0;right:0;z-index:40;transform:translateX(100%);transition:transform .25s ease;box-shadow:0 10px 30px rgba(15,23,42,.18)}
@@ -92,6 +89,8 @@
       </div>
       <select id="modelSelect">
         <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
+        <option value="gemini-4-neon">Gemini 4 Neon</option>
+        <option value="gemini-4-carbon">Gemini 4 Carbon</option>
         <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
         <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
         <option value="openai/gpt-oss-20b">GPT-OSS 20B</option>
@@ -194,7 +193,7 @@
     });
 
     const AI_ACCOUNTS_TABLE="AI_accounts",CHATS_TABLE="chatss",SHARE_URL="https://myai-iota-amber.vercel.app/";
-    const GUEST_STORAGE_KEY="zeno_ai_guest_chats_v1",API_BASE_URL="",CHAT_ENDPOINT=`${API_BASE_URL}/api/chat`;
+    const GUEST_STORAGE_KEY="zeno_ai_guest_chats_v1",CHAT_ENDPOINT="/api/chat";
 
     const USER_SVG=`<svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.8 5-5.5 8-5.5s6.2 1.7 8 5.5"/></svg>`;
     const MIC_ICO=`<svg class="ico" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
@@ -230,11 +229,7 @@
     shareLinkBtn.innerHTML=COPY_ICO;
 
     const genId=()=>crypto?.randomUUID?crypto.randomUUID():("id-"+Date.now()+"-"+Math.random().toString(36).slice(2,9));
-
-    const normalizeMessagesArray=raw=>Array.isArray(raw)?raw
-      .filter(m=>m&&typeof m==="object")
-      .map(m=>({role:m.role==="assistant"?"assistant":"user",content:String(m.content??""),from_mic:Boolean(m.from_mic),created_at:m.created_at||new Date().toISOString()}))
-      .filter(m=>m.content.trim().length>0):[];
+    const normalizeMessagesArray=raw=>Array.isArray(raw)?raw.filter(m=>m&&typeof m==="object").map(m=>({role:m.role==="assistant"?"assistant":"user",content:String(m.content??""),from_mic:Boolean(m.from_mic),created_at:m.created_at||new Date().toISOString()})).filter(m=>m.content.trim().length>0):[];
 
     function readGuestChats(){
       try{
@@ -319,11 +314,8 @@
       }else{
         chats=readGuestChats();
       }
-      if(chats.length){
-        activeChatId=chats[0].id;renderChatList();renderMessagesView(chats[0].messages);
-      }else{
-        activeChatId=null;renderChatList();renderMessagesView([]);
-      }
+      if(chats.length){activeChatId=chats[0].id;renderChatList();renderMessagesView(chats[0].messages);}
+      else{activeChatId=null;renderChatList();renderMessagesView([]);}
     }
 
     async function persistMessage(role,content,fromMic=false){
@@ -339,9 +331,7 @@
         const updatedMessages=normalizeMessagesArray([...(currentObj.messages||[]),newEntry]);
         const nextTitle=((!currentObj.title||currentObj.title===I18N[lang].untitled)&&apiRole==="user")?cleanTitle:(currentObj.title||I18N[lang].untitled);
         const nowIso=new Date().toISOString();
-        const {data:savedRow,error:saveErr}=await sb.from(CHATS_TABLE)
-          .update({title:nextTitle,messages:updatedMessages,updated_at:nowIso})
-          .eq("id",activeChatId).eq("user_id",currentUser.id).select().single();
+        const {data:savedRow,error:saveErr}=await sb.from(CHATS_TABLE).update({title:nextTitle,messages:updatedMessages,updated_at:nowIso}).eq("id",activeChatId).eq("user_id",currentUser.id).select().single();
         if(saveErr){console.error("Save error:",saveErr);return;}
         currentObj.title=savedRow?.title||nextTitle;
         currentObj.updated_at=savedRow?.updated_at||nowIso;
@@ -446,9 +436,7 @@
         .on("presence",{event:"join"},updateLiveDevicesCount)
         .on("presence",{event:"leave"},updateLiveDevicesCount)
         .subscribe(async status=>{
-          if(status==="SUBSCRIBED"){
-            presenceSubscribed=true;await trackCurrentDevice(true);updateLiveDevicesCount();startPeriodicPresenceSync();
-          }
+          if(status==="SUBSCRIBED"){presenceSubscribed=true;await trackCurrentDevice(true);updateLiveDevicesCount();startPeriodicPresenceSync();}
         });
     }
 
@@ -566,8 +554,13 @@
         }).subscribe();
     }
 
-    approveBtn.onclick=async()=>{if(!pendingReqId)return;await sb.from("login_requests").update({status:"approved"}).eq("id",pendingReqId);pendingReqId=null;approvalModal.classList.remove("open");};
-    rejectBtn.onclick=async()=>{if(!pendingReqId)return;await sb.from("login_requests").update({status:"rejected"}).eq("id",pendingReqId);pendingReqId=null;approvalModal.classList.remove("open");};
+    async function setLoginRequestStatus(status){
+      if(!pendingReqId)return;
+      await sb.from("login_requests").update({status}).eq("id",pendingReqId);
+      pendingReqId=null;approvalModal.classList.remove("open");
+    }
+    approveBtn.onclick=()=>setLoginRequestStatus("approved");
+    rejectBtn.onclick=()=>setLoginRequestStatus("rejected");
 
     async function requestLoginApproval(userId){
       const {data:req,error}=await sb.from("login_requests").insert({user_id:userId,device_info:navigator.userAgent.slice(0,70),status:"pending"}).select().single();
