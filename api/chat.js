@@ -20,7 +20,11 @@ const GROQ_MODELS = [
   "qwen/qwen3.8-27b"
 ];
 
-const DEFAULT_AUTO_MODEL = GEMINI_API_KEY ? "gemini-4-hydrogen" : "openai/gpt-oss-20b";
+const DEFAULT_AUTO_MODEL = GROQ_API_KEY
+  ? "openai/gpt-oss-20b"
+  : GEMINI_API_KEY
+    ? "gemini-4-hydrogen"
+    : "openai/gpt-oss-20b";
 
 const SHORT_CLEAR_SYSTEM_PROMPT =
   "أنت مساعد ذكي باسم My AI مطور من قبل NC Studio. أجب بنفس لغة المستخدم بوضوح واختصار شديد. " +
@@ -59,7 +63,7 @@ function normalizeLongAnswerSeparators(text) {
   const parts = formatted.split(separator);
   if (parts.length > 1) {
     formatted = parts
-      .map((part) => part.replace(/^\n+|\n+$/g, ""))
+      .map((part) => part.replace(/^\n+|\n+\$/g, ""))
       .join(`\n\n${separator}\n\n`)
       .trim();
   }
@@ -77,9 +81,13 @@ function getModelTimeoutMs(modelName) {
     lower.includes("carbon") ||
     lower.includes("argon") ||
     lower.includes("120b") ||
+    lower.includes("astra") ||
     lower.includes("27b")
   ) {
     return 45000;
+  }
+  if (lower.includes("20b") || lower.includes("luna") || lower.includes("flash-lite")) {
+    return 8000;
   }
   return 15000;
 }
@@ -100,8 +108,8 @@ function resolveModelList(requestedModel) {
   }
 
   const allAvailable = [
-    ...(GEMINI_API_KEY ? GEMINI_MODELS : []),
-    ...(GROQ_API_KEY ? GROQ_MODELS : [])
+    ...(GROQ_API_KEY ? GROQ_MODELS : []),
+    ...(GEMINI_API_KEY ? GEMINI_MODELS : [])
   ];
 
   if (allAvailable.includes(DEFAULT_AUTO_MODEL)) {
