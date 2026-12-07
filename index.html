@@ -51,6 +51,7 @@
     .msg{max-width:82%;padding:11px 14px;border-radius:15px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 3px 12px rgba(15,23,42,.04)}
     .msg.user{align-self:flex-start;background:linear-gradient(135deg,#ea580c,#d97706);color:#fff}
     .msg.bot{align-self:flex-end;background:var(--card);border:1px solid #fed7aa}
+    .msg-meta{font-size:10.5px;opacity:.75;margin-top:4px}
     .actions{display:flex;gap:5px;margin-top:6px}
     .icon-btn{padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.92);color:#0f172a;display:inline-flex;align-items:center}
     .msg.user .icon-btn{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.35)}
@@ -78,7 +79,7 @@
   <header>
     <div class="brand-wrap">
       <button type="button" id="sidebarToggleBtn" class="sidebar-toggle">☰ <span data-i18n="chats">الدردشات</span></button>
-      <div class="brand">Zeno AI</div>
+      <div class="brand">Zozen AI</div>
     </div>
     <div class="controls">
       <div class="share-wrap">
@@ -144,7 +145,7 @@
       <footer>
         <form id="chatForm">
           <button type="button" id="micBtn" class="mic-btn" aria-label="Mic"></button>
-          <textarea id="promptInput" rows="1" placeholder="اكتب رسالتك أو استخدم المايك..."></textarea>
+          <textarea id="promptInput" rows="1" placeholder="Ask Zozen AI"></textarea>
           <button type="submit" class="send" id="sendBtn" data-i18n="send">إرسال</button>
         </form>
       </footer>
@@ -210,6 +211,8 @@
 
     const AI_ACCOUNTS_TABLE="AI_accounts",CHATS_TABLE="chatss",SHARE_URL="https://myai-iota-amber.vercel.app/";
     const GUEST_STORAGE_KEY="zeno_ai_guest_chats_v1",CHAT_ENDPOINT="/api/chat";
+    const MESSAGE_TTL_DAYS=4;
+    const MESSAGE_TTL_MS=MESSAGE_TTL_DAYS*24*60*60*1000;
 
     const USER_SVG=`<svg class="ico" style="width:18px;height:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-3.8 5-5.5 8-5.5s6.2 1.7 8 5.5"/></svg>`;
     const MIC_ICO=`<svg class="ico" style="width:17px;height:17px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`;
@@ -219,8 +222,8 @@
     const EDIT_ICO=`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
 
     const I18N={
-      en:{chooseModel:"Choose Models",stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to Zeno AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats and replies are stored locally on your device only.",cloudHint:"Account mode: chats and AI replies are saved together in chatss.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?",shareNote:"(Share the link below with friends & family!)"},
-      ar:{chooseModel:"اختيار نماذج",stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في Zeno AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات والردود محلياً على جهازك فقط.",cloudHint:"وضع الحساب: تُحفظ الدردشات والرسائل وردود الذكاء الاصطناعي معاً في جدول chatss.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع.",shareNote:"(شارك الرابط ادناه لاصدقائك ولعائلتك!)"}
+      en:{chooseModel:"Choose Models",stopVoice:"Stop Voice",send:"Send",account:"Account",login:"Sign In",signup:"Sign Up",submit:"Continue",changePhoto:"Change Photo",enableAlerts:"Enable Alerts",logout:"Sign Out",secAlert:"New Sign-In Request",approve:"Approve",reject:"Reject",phInput:"Type your message or use the mic...",phName:"Username",phEmail:"Email Address",phPass:"Password (exact match)",welcome:"Welcome to Zeno AI.",waitingApproval:"Waiting for approval...",rejectedMsg:"Sign-in rejected.",timeoutMsg:"Request timed out. Please try again.",chats:"Chats",newChat:"+ New",guestHint:"Guest mode: chats and replies are stored locally. Messages auto-delete after 4 days.",cloudHint:"Account mode: messages are saved in chatss and auto-deleted after 4 days from sending.",untitled:"New Chat",delTitle:"Confirm Chat Deletion",confirmDel:"Delete",cancel:"Cancel",delBody:"Are you sure you want to delete this chat and all its messages?",shareNote:"(Share the link below with friends & family!)",expPrefix:"Deletes after 4d:"},
+      ar:{chooseModel:"اختيار نماذج",stopVoice:"إيقاف الصوت",send:"إرسال",account:"الحساب",login:"تسجيل دخول",signup:"إنشاء حساب",submit:"متابعة",changePhoto:"تغيير الصورة",enableAlerts:"تفعيل الإشعارات",logout:"تسجيل خروج",secAlert:"طلب تسجيل دخول جديد",approve:"قبول",reject:"رفض",phInput:"اكتب رسالتك أو استخدم المايك...",phName:"اسم المستخدم",phEmail:"البريد الإلكتروني",phPass:"كلمة المرور (مطابقة تامة)",welcome:"أهلاً بك في Zeno AI.",waitingApproval:"بانتظار الموافقة...",rejectedMsg:"تم رفض الدخول.",timeoutMsg:"انتهت مهلة الطلب، حاول مرة أخرى.",chats:"الدردشات",newChat:"+ جديدة",guestHint:"وضع الزائر: تُحفظ الدردشات محلياً وتُحذف الرسائل تلقائياً بعد 4 أيام.",cloudHint:"وضع الحساب: تُحفظ الرسائل في chatss وتُحذف تلقائياً بعد مضي 4 أيام من وقت الإرسال.",untitled:"دردشة جديدة",delTitle:"تأكيد حذف الدردشة",confirmDel:"حذف نهائي",cancel:"إلغاء",delBody:"هل أنت متأكد من حذف هذه الدردشة وجميع رسائلها؟ لا يمكن التراجع.",shareNote:"(شارك الرابط ادناه لاصدقائك ولعائلتك!)",expPrefix:"يحذف بعد 4 أيام:"}
     };
 
     const $=id=>document.getElementById(id);
@@ -238,19 +241,86 @@
     let lang=localStorage.getItem("zeno_ai_lang")||"ar",voices=[],mode="login",history=[],busy=false,activeUserName="Guest",
       currentUser=null,currentAvatar="",isListening=false,recognition=null,realtimeSub=null,pendingReqId=null,
       presenceChannel=null,presenceSubscribed=false,presenceTimer=null,lastTrackedAt=0,
-      chats=[],activeChatId=null,pendingDeleteChatId=null,lastSyncedUserId=null;
+      chats=[],activeChatId=null,pendingDeleteChatId=null,lastSyncedUserId=null,expirySweepTimer=null;
 
     const deviceId="dev-"+(crypto?.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2,12));
     micBtn.innerHTML=MIC_ICO;
     shareLinkBtn.innerHTML=COPY_ICO;
 
     const genId=()=>crypto?.randomUUID?crypto.randomUUID():("id-"+Date.now()+"-"+Math.random().toString(36).slice(2,9));
-    const normalizeMessagesArray=raw=>Array.isArray(raw)?raw.filter(m=>m&&typeof m==="object").map(m=>({role:m.role==="assistant"?"assistant":"user",content:String(m.content??""),from_mic:Boolean(m.from_mic),created_at:m.created_at||new Date().toISOString()})).filter(m=>m.content.trim().length>0):[];
+
+    function parseIsoMs(val){
+      if(!val)return NaN;
+      const ms=Date.parse(String(val));
+      return Number.isFinite(ms)?ms:NaN;
+    }
+
+    function computeExpiresAt(createdAtIso){
+      const baseMs=parseIsoMs(createdAtIso);
+      const startMs=Number.isFinite(baseMs)?baseMs:Date.now();
+      return new Date(startMs+MESSAGE_TTL_MS).toISOString();
+    }
+
+    function isMessageExpired(msg,nowMs=Date.now()){
+      if(!msg||typeof msg!=="object")return true;
+      const expMs=parseIsoMs(msg.expires_at);
+      if(Number.isFinite(expMs))return nowMs>=expMs;
+      const createdMs=parseIsoMs(msg.created_at);
+      if(Number.isFinite(createdMs))return nowMs>=(createdMs+MESSAGE_TTL_MS);
+      return false;
+    }
+
+    function formatShortExpiry(expiresAtIso){
+      const ms=parseIsoMs(expiresAtIso);
+      if(!Number.isFinite(ms))return "";
+      try{
+        return new Date(ms).toLocaleString(lang==="ar"?"ar-IQ":"en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+      }catch{
+        return new Date(ms).toISOString().slice(0,16).replace("T"," ");
+      }
+    }
+
+    function normalizeMessagesArray(raw,nowMs=Date.now()){
+      if(!Array.isArray(raw))return [];
+      return raw
+        .filter(m=>m&&typeof m==="object")
+        .map(m=>{
+          const createdAt=m.created_at||new Date().toISOString();
+          const expiresAt=m.expires_at||computeExpiresAt(createdAt);
+          return {
+            role:m.role==="assistant"?"assistant":"user",
+            content:String(m.content??""),
+            from_mic:Boolean(m.from_mic),
+            created_at:createdAt,
+            expires_at:expiresAt
+          };
+        })
+        .filter(m=>m.content.trim().length>0)
+        .filter(m=>!isMessageExpired(m,nowMs));
+    }
+
+    function computeNextChatExpiry(msgs){
+      const valid=Array.isArray(msgs)?msgs:[];
+      if(!valid.length)return null;
+      let maxMs=0;
+      for(const m of valid){
+        const expMs=parseIsoMs(m.expires_at||computeExpiresAt(m.created_at));
+        if(Number.isFinite(expMs)&&expMs>maxMs)maxMs=expMs;
+      }
+      return maxMs>0?new Date(maxMs).toISOString():null;
+    }
 
     function readGuestChats(){
       try{
+        const nowMs=Date.now();
         const p=JSON.parse(localStorage.getItem(GUEST_STORAGE_KEY)||"[]");
-        return Array.isArray(p)?p.map(c=>({id:c.id||genId(),title:c.title||I18N[lang].untitled,updated_at:c.updated_at||new Date().toISOString(),messages:normalizeMessagesArray(c.messages)})):[];
+        if(!Array.isArray(p))return [];
+        return p.map(c=>({
+          id:c.id||genId(),
+          title:c.title||I18N[lang].untitled,
+          updated_at:c.updated_at||new Date().toISOString(),
+          messages:normalizeMessagesArray(c.messages,nowMs)
+        }));
       }catch{return [];}
     }
     const writeGuestChats=list=>{try{localStorage.setItem(GUEST_STORAGE_KEY,JSON.stringify(list));}catch{}};
@@ -281,21 +351,44 @@
 
     function renderMessagesView(msgs){
       chatEl.innerHTML="";history=[];
-      const list=normalizeMessagesArray(msgs);
-      if(!list.length){addMsg("bot",I18N[lang].welcome,false);return;}
+      const list=normalizeMessagesArray(msgs,Date.now());
+      if(!list.length){addMsg("bot",I18N[lang].welcome,false,"");return;}
       for(const m of list){
-        addMsg(m.role==="assistant"?"bot":"user",m.content,Boolean(m.from_mic));
+        addMsg(m.role==="assistant"?"bot":"user",m.content,Boolean(m.from_mic),m.expires_at||"");
         history.push({role:m.role,content:m.content});
       }
       history=history.slice(-4);
     }
 
+    async function pruneExpiredMessagesInSupabase(rows){
+      if(!currentUser||!Array.isArray(rows)||!rows.length)return rows||[];
+      const nowMs=Date.now();
+      const cleanedRows=[];
+      for(const row of rows){
+        const rawList=Array.isArray(row.messages)?row.messages:[];
+        const kept=normalizeMessagesArray(rawList,nowMs);
+        const removedAny=kept.length!==rawList.length;
+        if(kept.length===0){
+          await sb.from(CHATS_TABLE).delete().eq("id",row.id).eq("user_id",currentUser.id);
+          continue;
+        }
+        if(removedAny){
+          const nextExp=computeNextChatExpiry(kept);
+          const payload={messages:kept,updated_at:new Date().toISOString()};
+          if("chat_expires_at" in row)payload.chat_expires_at=nextExp;
+          await sb.from(CHATS_TABLE).update(payload).eq("id",row.id).eq("user_id",currentUser.id);
+        }
+        cleanedRows.push({...row,messages:kept});
+      }
+      return cleanedRows;
+    }
+
     async function createNewChat(initialTitle="",initialMessages=[]){
-      const title=initialTitle||I18N[lang].untitled,msgs=normalizeMessagesArray(initialMessages);
+      const title=initialTitle||I18N[lang].untitled,msgs=normalizeMessagesArray(initialMessages,Date.now());
       if(currentUser){
-        const {data,error}=await sb.from(CHATS_TABLE).insert({user_id:currentUser.id,title,messages:msgs}).select().single();
-        if(error||!data)return null;
-        const newChat={id:data.id,title:data.title,updated_at:data.updated_at,messages:normalizeMessagesArray(data.messages)};
+        const {data:inserted,error}=await sb.from(CHATS_TABLE).insert({user_id:currentUser.id,title,messages:msgs}).select().single();
+        if(error||!inserted)return null;
+        const newChat={id:inserted.id,title:inserted.title,updated_at:inserted.updated_at,messages:normalizeMessagesArray(inserted.messages,Date.now())};
         chats=[newChat,...chats];activeChatId=newChat.id;
         renderChatList();renderMessagesView(newChat.messages);
         return newChat;
@@ -311,13 +404,31 @@
       if(!chatId)return;
       activeChatId=chatId;renderChatList();
       if(currentUser){
-        const {data}=await sb.from(CHATS_TABLE).select("*").eq("id",chatId).eq("user_id",currentUser.id).maybeSingle();
-        const msgs=normalizeMessagesArray(data?.messages);
+        const {data:row}=await sb.from(CHATS_TABLE).select("*").eq("id",chatId).eq("user_id",currentUser.id).maybeSingle();
+        if(!row){
+          chats=chats.filter(x=>x.id!==chatId);
+          activeChatId=chats[0]?.id||null;
+          renderChatList();renderMessagesView(chats[0]?.messages||[]);
+          sidebar.classList.remove("open");
+          return;
+        }
+        const [cleanedRow]=await pruneExpiredMessagesInSupabase([row]);
+        if(!cleanedRow){
+          chats=chats.filter(x=>x.id!==chatId);
+          activeChatId=chats[0]?.id||null;
+          renderChatList();renderMessagesView(chats[0]?.messages||[]);
+          sidebar.classList.remove("open");
+          return;
+        }
+        const msgs=cleanedRow.messages;
         const target=chats.find(x=>x.id===chatId);
-        if(target){target.messages=msgs;if(data?.title)target.title=data.title;if(data?.updated_at)target.updated_at=data.updated_at;}
+        if(target){target.messages=msgs;if(cleanedRow.title)target.title=cleanedRow.title;if(cleanedRow.updated_at)target.updated_at=cleanedRow.updated_at;}
         renderMessagesView(msgs);
       }else{
-        renderMessagesView(readGuestChats().find(x=>x.id===chatId)?.messages||[]);
+        const cleanedGuest=readGuestChats();
+        writeGuestChats(cleanedGuest);
+        chats=cleanedGuest;
+        renderMessagesView(cleanedGuest.find(x=>x.id===chatId)?.messages||[]);
       }
       sidebar.classList.remove("open");
     }
@@ -325,45 +436,77 @@
     async function loadChatsForCurrentMode(){
       storageHint.textContent=currentUser?I18N[lang].cloudHint:I18N[lang].guestHint;
       if(currentUser){
-        const {data}=await sb.from(CHATS_TABLE).select("*").eq("user_id",currentUser.id).order("updated_at",{ascending:false});
-        chats=(data||[]).map(c=>({id:c.id,title:c.title,updated_at:c.updated_at,messages:normalizeMessagesArray(c.messages)}));
+        const {data:rows}=await sb.from(CHATS_TABLE).select("*").eq("user_id",currentUser.id).order("updated_at",{ascending:false});
+        const cleanedRows=await pruneExpiredMessagesInSupabase(rows||[]);
+        chats=cleanedRows.map(c=>({id:c.id,title:c.title,updated_at:c.updated_at,messages:c.messages}));
       }else{
-        chats=readGuestChats();
+        const cleanedGuest=readGuestChats();
+        writeGuestChats(cleanedGuest);
+        chats=cleanedGuest;
       }
-      if(chats.length){activeChatId=chats[0].id;renderChatList();renderMessagesView(chats[0].messages);}
-      else{activeChatId=null;renderChatList();renderMessagesView([]);}
+      if(chats.length){
+        const keepActive=chats.some(c=>c.id===activeChatId)?activeChatId:chats[0].id;
+        activeChatId=keepActive;
+        renderChatList();
+        const activeObj=chats.find(c=>c.id===keepActive)||chats[0];
+        renderMessagesView(activeObj.messages);
+      }else{activeChatId=null;renderChatList();renderMessagesView([]);}
     }
 
     async function persistMessage(role,content,fromMic=false){
       const cleanText=String(content??"").trim();
-      if(!cleanText)return;
+      if(!cleanText)return null;
+      const nowIso=new Date().toISOString();
+      const expiresAt=computeExpiresAt(nowIso);
       const apiRole=role==="bot"?"assistant":"user";
       const cleanTitle=cleanText.slice(0,36)||I18N[lang].untitled;
-      const newEntry={role:apiRole,content:cleanText,from_mic:Boolean(fromMic),created_at:new Date().toISOString()};
+      const newEntry={role:apiRole,content:cleanText,from_mic:Boolean(fromMic),created_at:nowIso,expires_at:expiresAt};
 
       if(currentUser){
+        const {data:freshRows}=await sb.from(CHATS_TABLE).select("*").eq("user_id",currentUser.id).order("updated_at",{ascending:false});
+        const cleanedRows=await pruneExpiredMessagesInSupabase(freshRows||[]);
+        chats=cleanedRows.map(c=>({id:c.id,title:c.title,updated_at:c.updated_at,messages:c.messages}));
+
         let currentObj=chats.find(x=>x.id===activeChatId);
-        if(!activeChatId||!currentObj)return createNewChat(cleanTitle,[newEntry]);
-        const updatedMessages=normalizeMessagesArray([...(currentObj.messages||[]),newEntry]);
+        if(!activeChatId||!currentObj){
+          const created=await createNewChat(cleanTitle,[newEntry]);
+          return created?newEntry:null;
+        }
+        const updatedMessages=normalizeMessagesArray([...(currentObj.messages||[]),newEntry],Date.now());
         const nextTitle=((!currentObj.title||currentObj.title===I18N[lang].untitled)&&apiRole==="user")?cleanTitle:(currentObj.title||I18N[lang].untitled);
-        const nowIso=new Date().toISOString();
         const {data:savedRow,error:saveErr}=await sb.from(CHATS_TABLE).update({title:nextTitle,messages:updatedMessages,updated_at:nowIso}).eq("id",activeChatId).eq("user_id",currentUser.id).select().single();
-        if(saveErr){console.error("Save error:",saveErr);return;}
+        if(saveErr){console.error("Save error:",saveErr);return null;}
         currentObj.title=savedRow?.title||nextTitle;
         currentObj.updated_at=savedRow?.updated_at||nowIso;
-        currentObj.messages=normalizeMessagesArray(savedRow?.messages||updatedMessages);
+        currentObj.messages=normalizeMessagesArray(savedRow?.messages||updatedMessages,Date.now());
         chats=[currentObj,...chats.filter(x=>x.id!==activeChatId)];
         renderChatList();
+        return newEntry;
       }else{
         const list=readGuestChats();
         let target=list.find(x=>x.id===activeChatId);
-        if(!target){target={id:genId(),title:cleanTitle,updated_at:new Date().toISOString(),messages:[]};list.unshift(target);activeChatId=target.id;}
-        target.messages=normalizeMessagesArray([...(target.messages||[]),newEntry]);
+        if(!target){target={id:genId(),title:cleanTitle,updated_at:nowIso,messages:[]};list.unshift(target);activeChatId=target.id;}
+        target.messages=normalizeMessagesArray([...(target.messages||[]),newEntry],Date.now());
         if((!target.title||target.title===I18N[lang].untitled)&&apiRole==="user")target.title=cleanTitle;
-        target.updated_at=new Date().toISOString();
+        target.updated_at=nowIso;
         const reordered=[target,...list.filter(x=>x.id!==target.id)];
         writeGuestChats(reordered);chats=reordered;renderChatList();
+        return newEntry;
       }
+    }
+
+    function startExpirySweep(){
+      if(expirySweepTimer)clearInterval(expirySweepTimer);
+      expirySweepTimer=setInterval(async()=>{
+        if(busy)return;
+        const beforeCount=chats.reduce((s,c)=>s+(c.messages?.length||0),0);
+        await loadChatsForCurrentMode();
+        const afterCount=chats.reduce((s,c)=>s+(c.messages?.length||0),0);
+        if(beforeCount!==afterCount&&activeChatId){
+          const cur=chats.find(c=>c.id===activeChatId);
+          renderMessagesView(cur?.messages||[]);
+        }
+      },60000);
     }
 
     function openDeleteModal(chatId,title){
@@ -649,9 +792,14 @@
 
     logoutBtn.onclick=async()=>{await sb.auth.signOut();await applySessionUser(null,"",true);};
 
-    function addMsg(role,text,fromMic=false){
+    function addMsg(role,text,fromMic=false,expiresAt=""){
       const box=document.createElement("div");box.className=`msg ${role}`;box.dataset.fromMic=fromMic?"1":"0";
       const body=document.createElement("div");body.textContent=text;box.appendChild(body);
+      if(expiresAt){
+        const meta=document.createElement("div");meta.className="msg-meta";
+        meta.textContent=`${I18N[lang].expPrefix} ${formatShortExpiry(expiresAt)}`;
+        box.appendChild(meta);
+      }
       const act=document.createElement("div");act.className="actions";
       const cBtn=document.createElement("button");cBtn.type="button";cBtn.className="icon-btn";cBtn.innerHTML=COPY_ICO;
       cBtn.onclick=async()=>{try{await navigator.clipboard.writeText(body.textContent);cBtn.innerHTML=CHK_ICO;setTimeout(()=>cBtn.innerHTML=COPY_ICO,1000);}catch{}};
@@ -667,11 +815,18 @@
     async function send(text,isEdit=false,fromMic=false){
       if(busy||!text.trim())return;busy=true;sendBtn.disabled=true;
       if("speechSynthesis"in window)window.speechSynthesis.cancel();
-      if(!isEdit){addMsg("user",text,fromMic);await persistMessage("user",text,fromMic);}
+      let userExp="";
+      if(!isEdit){
+        const savedUser=await persistMessage("user",text,fromMic);
+        userExp=savedUser?.expires_at||computeExpiresAt(new Date().toISOString());
+        addMsg("user",text,fromMic,userExp);
+      }else{
+        addMsg("user",text,fromMic,computeExpiresAt(new Date().toISOString()));
+      }
       if(isEdit&&history.length&&history[history.length-1].role==="user")history[history.length-1].content=text;
       else history.push({role:"user",content:text});
       history=history.slice(-4);
-      const botBody=addMsg("bot","...",false);
+      const botBody=addMsg("bot","...",false,"");
       const controller=new AbortController();
       const timeoutId=setTimeout(()=>controller.abort(),55000);
       try{
@@ -684,7 +839,14 @@
         botBody.textContent=extracted||d?.error||"No response.";
         if(r.ok&&extracted){
           history.push({role:"assistant",content:extracted});history=history.slice(-4);
-          await persistMessage("bot",extracted,fromMic);
+          const savedBot=await persistMessage("bot",extracted,fromMic);
+          const exp=savedBot?.expires_at||computeExpiresAt(new Date().toISOString());
+          const parentBox=botBody.parentElement;
+          if(parentBox&&!parentBox.querySelector(".msg-meta")){
+            const meta=document.createElement("div");meta.className="msg-meta";
+            meta.textContent=`${I18N[lang].expPrefix} ${formatShortExpiry(exp)}`;
+            parentBox.insertBefore(meta,parentBox.querySelector(".actions"));
+          }
           speakMicrosoft(extracted,fromMic);
         }
       }catch(err){
@@ -705,7 +867,7 @@
 
     if("speechSynthesis"in window){loadVoices();window.speechSynthesis.onvoiceschanged=loadVoices;}
     if("serviceWorker"in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}
-    applyLang();renderAvatars();refreshSession();startLiveDeviceTracker();
+    applyLang();renderAvatars();refreshSession();startLiveDeviceTracker();startExpirySweep();
   </script>
 </body>
 </html>
