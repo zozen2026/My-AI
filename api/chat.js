@@ -63,7 +63,7 @@ function normalizeLongAnswerSeparators(text) {
   const parts = formatted.split(separator);
   if (parts.length > 1) {
     formatted = parts
-      .map((part) => part.replace(/^\n+|\n+\$/g, ""))
+      .map((part) => part.replace(/^\n+|\n+$/g, ""))
       .join(`\n\n${separator}\n\n`)
       .trim();
   }
@@ -84,12 +84,12 @@ function getModelTimeoutMs(modelName) {
     lower.includes("astra") ||
     lower.includes("27b")
   ) {
-    return 45000;
+    return 25000;
   }
   if (lower.includes("20b") || lower.includes("luna") || lower.includes("flash-lite")) {
     return 8000;
   }
-  return 15000;
+  return 12000;
 }
 
 function resolveModelList(requestedModel) {
@@ -251,12 +251,19 @@ export default async function handler(req, res) {
       ? "تعذر الحصول على رد من الخادم الآن، جرّب الإرسال بعد لحظات."
       : "Unable to get a response right now. Please try again.";
 
+    let skipGeminiAuth = false;
+    let skipGroqAuth = false;
+
     for (const candidate of candidateModels) {
+      const gemini = isGeminiModel(candidate);
+      if (gemini && skipGeminiAuth) continue;
+      if (!gemini && skipGroqAuth) continue;
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), getModelTimeoutMs(candidate));
 
       try {
-        const result = isGeminiModel(candidate)
+        const result = gemini
           ? await callGemini(candidate, conversation, activeSystemPrompt, controller.signal)
           : await callGroq(candidate, conversation, activeSystemPrompt, controller.signal);
 
@@ -275,6 +282,10 @@ export default async function handler(req, res) {
         }
 
         lastStatus = result.status || 503;
+        if (lastStatus === 401 || lastStatus === 403) {
+          if (gemini) skipGeminiAuth = true;
+          else skipGroqAuth = true;
+        }
         if (result.error) lastError = result.error;
       } catch {
         lastStatus = 504;
