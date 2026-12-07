@@ -1,4 +1,4 @@
-=const GROQ_API_KEY =
+const GROQ_API_KEY =
   typeof process.env.GROQ_API_KEY === "string" ? process.env.GROQ_API_KEY.trim() : "";
 
 const GEMINI_API_KEY =
