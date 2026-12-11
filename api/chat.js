@@ -37,33 +37,50 @@ const CODE_FIDELITY_RULES =
   "يُمنع منعاً باتاً إعادة كتابة الكود من جديد، أو تغيير أسماء المتغيرات أو الدوال أو الهيكلة أو المنطق غير المطلوب، أو حذف أي جزء من الكود، أو استبدال أجزاء بتعليقات مثل // باقي الكود هنا إلا إذا طلب المستخدم ذلك صراحة. " +
   "أخرج الكود كاملاً وغير مقطوع، ولا تضع فاصل ________________ داخل كتلة الكود البرمجية.";
 
-const SHORT_CLEAR_SYSTEM_PROMPT =
-  "أنت مساعد ذكي باسم My AI مطور من قبل NC Studio. أجب بنفس لغة المستخدم بوضوح واختصار شديد. " +
+const BASE_IDENTITY_PROMPT =
+  "أنت مساعد ذكي باسم My AI مطور من قبل NC Studio. أجب بنفس لغة المستخدم بوضوح. " +
   PRIVACY_AND_STEALTH_RULES +
   CODE_FIDELITY_RULES +
-  "اجعل الرد ملخصاً ومباشراً ومناسباً للقراءة السريعة على الشاشة، وتجنب الإطالة أو الحشو أو الرموز الزائدة مثل --- و ## و **. " +
-  "إذا كانت الإجابة النصية الطويلة تتضمن عدة نقاط أو محاور، افصل بين النقاط أو المحاور الرئيسية بالسطر الفاصل التالي مع ترك سطر فارغ قبله وسطر فارغ بعده:\n\n" +
-  "________________________\n\n" +
   "احرص دائماً على إنهاء جملك ونقاطك وأكوادك بشكل كامل وغير مقطوع.";
 
-function buildSystemPrompt(userName) {
-  const cleanName = typeof userName === "string" ? userName.trim().slice(0, 40) : "";
-  if (!cleanName || cleanName === "Guest") {
-    return SHORT_CLEAR_SYSTEM_PROMPT;
-  }
-  return (
-    SHORT_CLEAR_SYSTEM_PROMPT +
-    ` نادِ المستخدم باسم "${cleanName}" بشكل طبيعي ومختصر عند الحاجة فقط.`
-  );
+const SHORT_CLEAR_STYLE_RULES =
+  "اجعل الرد ملخصاً ومباشراً ومناسباً للقراءة السريعة على الشاشة، وتجنب الإطالة أو الحشو أو الرموز الزائدة مثل --- و ## و **. " +
+  "إذا كانت الإجابة النصية الطويلة تتضمن عدة نقاط أو محاور، افصل بين النقاط أو المحاور الرئيسية بالسطر الفاصل التالي مع ترك سطر فارغ قبله وسطر فارغ بعده:\n\n" +
+  "________________________\n\n";
+
+const CODE_MODE_STYLE_RULES =
+  "عند إخراج الكود: ضع الكود الكامل داخل كتلة برمجية ``` مناسبة، ولا تختصر الأسطر أو تحذف أجزاء من الكود المطلوب إرجاعه أو تعديله، واجعل الشرح خارج الكود مختصراً جداً ومباشراً.";
+
+function isCodeEditRequest(conversation, lastUserText) {
+  const text = String(lastUserText || "");
+  const hasCodeBlock = /```|const |let |var |function |=>|import |export |class |<html|<div|<script/i.test(text);
+  const hasEditVerb = /(عدّل|عدل|تعديل|أرجع|ارجع|أعد|اعد|نفس الكود|الكود|بدون تغيير|لا تغير|لا تغيّر|مطور)/i.test(text);
+  const prevHasCode = conversation.some((m) => /```|function |const |class /i.test(m.content || ""));
+  return (hasCodeBlock && hasEditVerb) || (prevHasCode && hasEditVerb);
 }
 
-function normalizeLongAnswerSeparators(text) {
+function buildSystemPrompt(userName, codeMode = false) {
+  const cleanName = typeof userName === "string" ? userName.trim().slice(0, 40) : "";
+  const stylePart = codeMode ? CODE_MODE_STYLE_RULES : SHORT_CLEAR_STYLE_RULES;
+  const base = `${BASE_IDENTITY_PROMPT} ${stylePart}`;
+
+  if (!cleanName || cleanName === "Guest") {
+    return base;
+  }
+  return `${base} نادِ المستخدم باسم "${cleanName}" بشكل طبيعي ومختصر عند الحاجة فقط.`;
+}
+
+function normalizeLongAnswerSeparators(text, codeMode = false) {
   if (typeof text !== "string" || !text.trim()) return text;
 
   const hasCodeFence = /```/.test(text);
+  if (codeMode || hasCodeFence) {
+    return text.trim();
+  }
+
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const hasMultipleBlocks =
-    !hasCodeFence && (lines.filter((l) => l.trim().length > 0).length >= 4 || text.length >= 300);
+    lines.filter((l) => l.trim().length > 0).length >= 4 || text.length >= 300;
 
   if (!hasMultipleBlocks) {
     return text.trim();
@@ -98,12 +115,12 @@ function getModelTimeoutMs(modelName) {
     lower.includes("astra") ||
     lower.includes("27b")
   ) {
-    return 25000;
+    return 35000;
   }
   if (lower.includes("20b") || lower.includes("luna") || lower.includes("flash-lite")) {
-    return 8000;
+    return 15000;
   }
-  return 12000;
+  return 20000;
 }
 
 function resolveModelList(requestedModel) {
@@ -141,10 +158,10 @@ function sanitizeConversation(messages) {
         typeof m.content === "string" &&
         m.content.trim()
     )
-    .slice(-6)
+    .slice(-10)
     .map((m) => ({
       role: m.role,
-      content: m.content.trim().slice(0, 8000)
+      content: m.content.trim().slice(0, 30000)
     }));
 }
 
@@ -154,7 +171,7 @@ function sanitizePublicError(ar) {
     : "Unable to complete the request right now. Please try again.";
 }
 
-async function callGemini(modelName, conversation, activeSystemPrompt, signal) {
+async function callGemini(modelName, conversation, activeSystemPrompt, maxTokens, signal) {
   if (!GEMINI_API_KEY) {
     return { ok: false, status: 500 };
   }
@@ -164,7 +181,7 @@ async function callGemini(modelName, conversation, activeSystemPrompt, signal) {
     parts: [{ text: m.content }]
   }));
 
-  const endpoint = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     modelName
   )}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
@@ -178,8 +195,8 @@ async function callGemini(modelName, conversation, activeSystemPrompt, signal) {
       },
       contents,
       generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 4096
+        temperature: 0.15,
+        maxOutputTokens: maxTokens
       }
     })
   });
@@ -201,7 +218,7 @@ async function callGemini(modelName, conversation, activeSystemPrompt, signal) {
   };
 }
 
-async function callGroq(modelName, conversation, activeSystemPrompt, signal) {
+async function callGroq(modelName, conversation, activeSystemPrompt, maxTokens, signal) {
   if (!GROQ_API_KEY) {
     return { ok: false, status: 500 };
   }
@@ -218,8 +235,8 @@ async function callGroq(modelName, conversation, activeSystemPrompt, signal) {
     body: JSON.stringify({
       model: modelName,
       messages: groqMessages,
-      temperature: 0.2,
-      max_tokens: 4096
+      temperature: 0.15,
+      max_tokens: maxTokens
     })
   });
 
@@ -254,13 +271,15 @@ export default async function handler(req, res) {
 
   try {
     const { messages, model, userName } = req.body || {};
-    const activeSystemPrompt = buildSystemPrompt(userName);
     const candidateModels = resolveModelList(model);
     const conversation = sanitizeConversation(messages);
 
     const lastUserText =
       [...conversation].reverse().find((m) => m.role === "user")?.content || "";
     const ar = isArabicText(lastUserText);
+    const codeMode = isCodeEditRequest(conversation, lastUserText);
+    const activeSystemPrompt = buildSystemPrompt(userName, codeMode);
+    const maxTokens = codeMode ? 8192 : 4096;
 
     let lastStatus = 503;
     let skipGeminiAuth = false;
@@ -276,8 +295,8 @@ export default async function handler(req, res) {
 
       try {
         const result = gemini
-          ? await callGemini(candidate, conversation, activeSystemPrompt, controller.signal)
-          : await callGroq(candidate, conversation, activeSystemPrompt, controller.signal);
+          ? await callGemini(candidate, conversation, activeSystemPrompt, maxTokens, controller.signal)
+          : await callGroq(candidate, conversation, activeSystemPrompt, maxTokens, controller.signal);
 
         if (result.ok && result.text) {
           return res.status(200).json({
@@ -285,7 +304,7 @@ export default async function handler(req, res) {
               {
                 message: {
                   role: "assistant",
-                  content: normalizeLongAnswerSeparators(result.text)
+                  content: normalizeLongAnswerSeparators(result.text, codeMode)
                 }
               }
             ]
