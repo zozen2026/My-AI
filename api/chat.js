@@ -6,6 +6,9 @@ const GEMINI_API_KEY =
 
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
+const REQUEST_TIMEOUT_MS = 5 * 60 * 1000; // 5 دقائق = 300,000 مللي ثانية
+const TIMEOUT_MESSAGE = "انتهت مهلة الطلب، حاول مرة أخرى.";
+
 const GEMINI_MODELS = [
   "gemini-4-hydrogen",
   "gemini-4-neon",
@@ -53,8 +56,12 @@ const CODE_MODE_STYLE_RULES =
 
 function isCodeEditRequest(conversation, lastUserText) {
   const text = String(lastUserText || "");
-  const hasCodeBlock = /```|const |let |var |function |=>|import |export |class |<html|<div|<script/i.test(text);
-  const hasEditVerb = /(عدّل|عدل|تعديل|أرجع|ارجع|أعد|اعد|نفس الكود|الكود|بدون تغيير|لا تغير|لا تغيّر|مطور)/i.test(text);
+  const hasCodeBlock =
+    /```|const |let |var |function |=>|import |export |class |<html|<div|<script/i.test(text);
+  const hasEditVerb =
+    /(عدّل|عدل|تعديل|أرجع|ارجع|أعد|اعد|نفس الكود|الكود|بدون تغيير|لا تغير|لا تغيّر|مطور)/i.test(
+      text
+    );
   const prevHasCode = conversation.some((m) => /```|function |const |class /i.test(m.content || ""));
   return (hasCodeBlock && hasEditVerb) || (prevHasCode && hasEditVerb);
 }
@@ -106,21 +113,8 @@ function isGeminiModel(modelName) {
   return typeof modelName === "string" && modelName.trim().toLowerCase().startsWith("gemini");
 }
 
-function getModelTimeoutMs(modelName) {
-  const lower = String(modelName || "").toLowerCase();
-  if (
-    lower.includes("carbon") ||
-    lower.includes("argon") ||
-    lower.includes("120b") ||
-    lower.includes("astra") ||
-    lower.includes("27b")
-  ) {
-    return 35000;
-  }
-  if (lower.includes("20b") || lower.includes("luna") || lower.includes("flash-lite")) {
-    return 15000;
-  }
-  return 20000;
+function getModelTimeoutMs() {
+  return REQUEST_TIMEOUT_MS;
 }
 
 function resolveModelList(requestedModel) {
@@ -279,9 +273,10 @@ export default async function handler(req, res) {
     const ar = isArabicText(lastUserText);
     const codeMode = isCodeEditRequest(conversation, lastUserText);
     const activeSystemPrompt = buildSystemPrompt(userName, codeMode);
-    const maxTokens = codeMode ? 8192 : 4096;
+    const maxTokens = codeMode ? 16384 : 8192;
 
-    let lastStatus = 503;
+    let lastStatus = 504;
+    let timedOut = false;
     let skipGeminiAuth = false;
     let skipGroqAuth = false;
 
@@ -291,7 +286,7 @@ export default async function handler(req, res) {
       if (!gemini && skipGroqAuth) continue;
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), getModelTimeoutMs(candidate));
+      const timeoutId = setTimeout(() => controller.abort(), getModelTimeoutMs());
 
       try {
         const result = gemini
@@ -316,11 +311,30 @@ export default async function handler(req, res) {
           if (gemini) skipGeminiAuth = true;
           else skipGroqAuth = true;
         }
-      } catch {
-        lastStatus = 504;
+      } catch (err) {
+        if (err?.name === "AbortError") {
+          timedOut = true;
+          lastStatus = 504;
+        } else {
+          lastStatus = 504;
+        }
       } finally {
         clearTimeout(timeoutId);
       }
+    }
+
+    if (timedOut || lastStatus === 504) {
+      return res.status(504).json({
+        error: TIMEOUT_MESSAGE,
+        choices: [
+          {
+            message: {
+              role: "assistant",
+              content: TIMEOUT_MESSAGE
+            }
+          }
+        ]
+      });
     }
 
     return res.status(lastStatus).json({ error: sanitizePublicError(ar) });
