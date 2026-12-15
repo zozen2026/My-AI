@@ -36,6 +36,7 @@
     .sidebar{width:270px;min-width:270px;border-left:1px solid var(--border);background:var(--card);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:10px;gap:8px;overflow:hidden}
     html[dir="ltr"] .sidebar{border-left:none;border-right:1px solid var(--border)}
     .sidebar-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+    .sidebar-top-right{display:flex;align-items:center;gap:6px}
     .sidebar-title{font-size:13px;font-weight:800;color:#1e293b}
     .new-chat-btn{background:var(--grad);color:#fff;border:none;font-weight:700;padding:6px 10px;font-size:12px}
     .storage-hint{font-size:11px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;line-height:1.45}
@@ -67,8 +68,10 @@
     .modal{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 36px rgba(15,23,42,.18)}
     .tabs{display:flex;gap:6px}.tabs button{flex:1}.tabs .active{background:#ea580c;color:#fff;border-color:#ea580c}
     .sidebar-toggle{display:none;padding:5px 9px;font-size:12px;font-weight:700}
+    .sidebar-close-btn{display:none;padding:4px 8px;font-size:14px;font-weight:800;line-height:1}
     @media (max-width:768px){
       .sidebar-toggle{display:inline-flex;align-items:center;gap:4px}
+      .sidebar-close-btn{display:inline-flex;align-items:center;justify-content:center}
       .sidebar{position:fixed;top:0;bottom:0;right:0;z-index:40;transform:translateX(100%);transition:transform .25s ease;box-shadow:0 10px 30px rgba(15,23,42,.18)}
       html[dir="ltr"] .sidebar{right:auto;left:0;transform:translateX(-100%)}
       .sidebar.open{transform:translateX(0)}
@@ -133,7 +136,10 @@
   <div class="workspace">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-top">
-        <span class="sidebar-title" data-i18n="chats">الدردشات</span>
+        <div class="sidebar-top-right">
+          <button type="button" id="sidebarCloseBtn" class="sidebar-close-btn" aria-label="إغلاق القائمة الجانبية">☰</button>
+          <span class="sidebar-title" data-i18n="chats">الدردشات</span>
+        </div>
         <button type="button" id="newChatBtn" class="new-chat-btn" data-i18n="newChat">+ جديدة</button>
       </div>
       <div class="storage-hint" id="storageHint"></div>
@@ -235,7 +241,8 @@
       authStatus=$("authStatus"),avatarFile=$("avatarFile"),changeAvatarBtn=$("changeAvatarBtn"),enableNotifBtn=$("enableNotifBtn"),
       langBtn=$("langBtn"),approvalModal=$("approvalModal"),approvalText=$("approvalText"),approveBtn=$("approveBtn"),rejectBtn=$("rejectBtn"),
       liveDevicesCount=$("liveDevicesCount"),liveDevicesBadge=$("liveDevicesBadge"),shareLinkBtn=$("shareLinkBtn"),
-      sidebar=$("sidebar"),sidebarToggleBtn=$("sidebarToggleBtn"),newChatBtn=$("newChatBtn"),chatListEl=$("chatList"),storageHint=$("storageHint"),
+      sidebar=$("sidebar"),sidebarToggleBtn=$("sidebarToggleBtn"),sidebarCloseBtn=$("sidebarCloseBtn"),
+      newChatBtn=$("newChatBtn"),chatListEl=$("chatList"),storageHint=$("storageHint"),
       deleteModal=$("deleteModal"),deleteText=$("deleteText"),confirmDeleteBtn=$("confirmDeleteBtn"),cancelDeleteBtn=$("cancelDeleteBtn");
 
     let lang=localStorage.getItem("zeno_ai_lang")||"ar",voices=[],mode="login",history=[],busy=false,activeUserName="Guest",
@@ -540,6 +547,7 @@
 
     newChatBtn.onclick=async()=>{if(!busy){await createNewChat();sidebar.classList.remove("open");}};
     sidebarToggleBtn.onclick=()=>sidebar.classList.toggle("open");
+    sidebarCloseBtn.onclick=()=>sidebar.classList.remove("open");
 
     async function copyFixedUrl(){
       try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(SHARE_URL);return true;}}catch{}
